@@ -6,6 +6,7 @@
 import "./page.css";
 import { MobileNavButton } from "./MobileNavButton";
 import { AppPhoneMockup } from "./AppPhoneMockup";
+import { VehicleMarquee } from "./VehicleMarquee";
 
 export const metadata = {
   metadataBase: new URL("https://www.shrawasticare.com"),
@@ -377,44 +378,21 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Vehicle Category Strip */}
+      {/* Vehicle Category Strip - Infinite Scrolling Showcase */}
       <section className="vehicles-section" id="vehicles">
         <div className="container">
           <div className="section-header">
-            <span className="section-eyebrow">ALL VEHICLE TYPES COVERED</span>
+            <span className="section-eyebrow">COMPREHENSIVE FLEET SUPPORT • 300+ MODELS</span>
             <h2>Tailored For Every Ride You Own</h2>
-            <p>From daily commuter scooters to luxury 7-seaters, we have specialized kits for every model.</p>
-          </div>
-
-          <div className="vehicle-grid">
-            {VEHICLE_TYPES.map((v) => (
-              <a
-                key={v.id}
-                href="https://app.shrawasticare.com/booking/vehicle"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="vehicle-card"
-              >
-                <div className="vehicle-img-wrapper">
-                  <img
-                    src={v.img}
-                    alt={v.name}
-                    className="vehicle-img"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="vehicle-info">
-                  <h3 className="vehicle-name">{v.name}</h3>
-                  <p className="vehicle-examples">{v.example}</p>
-                  <div className="vehicle-footer">
-                    <span className="vehicle-price">{v.price}</span>
-                    <span className="vehicle-arrow">Select in App ↗</span>
-                  </div>
-                </div>
-              </a>
-            ))}
+            <p>
+              From daily commuter scooters to luxury 7-seaters and supercars. Real model photos
+              and transparent plan pricing synced with our Supabase catalog.
+            </p>
           </div>
         </div>
+
+        {/* Infinite Scrolling Dual-Row Marquee */}
+        <VehicleMarquee />
       </section>
 
       {/* Signature Wash Packages */}
