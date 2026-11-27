@@ -560,13 +560,14 @@ export default function HomePage() {
               href="/login"
               className="nav-admin-login-btn"
               title="Sign in to the Admin Desk"
+              aria-label="Admin Login"
             >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="nav-btn-icon">
                 <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
                 <polyline points="10 17 15 12 10 7" />
                 <line x1="15" y1="12" x2="3" y2="12" />
               </svg>
-              <span>Admin Login</span>
+              <span className="nav-btn-text">Admin Login</span>
             </a>
 
             <a
@@ -574,17 +575,19 @@ export default function HomePage() {
               target="_blank"
               rel="noopener noreferrer"
               className="nav-cta-pwa"
+              title="Launch App"
+              aria-label="Launch App"
             >
               <span className="pwa-dot" />
-              <span>Launch App</span>
+              <span className="nav-btn-text">Launch App</span>
               <span className="nav-arrow">↗</span>
+              <span className="nav-mobile-icon">⚡</span>
             </a>
+
+            <MobileNavButton />
           </div>
         </div>
       </nav>
-
-      {/* Mobile menu trigger */}
-      <MobileNavButton />
 
       {/* Hero Section */}
       <section className="hero-section" id="hero">
