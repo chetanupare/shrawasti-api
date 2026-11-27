@@ -3,21 +3,90 @@
    Crafted with real PWA assets, responsive 3D mobile shell mockup, and high-conversion UI.
 */
 
+import type { Metadata } from "next";
 import "./page.css";
 import { MobileNavButton } from "./MobileNavButton";
 import { AppPhoneMockup } from "./AppPhoneMockup";
 import { VehicleMarquee } from "./VehicleMarquee";
+import { FaqAccordion } from "./FaqAccordion";
 
-export const metadata = {
+export const metadata: Metadata = {
   metadataBase: new URL("https://www.shrawasticare.com"),
-  title: "Shrawasti Car Care - Premium Doorstep Car & Bike Cleaning",
+  title: "Shrawasti Care - #1 Doorstep Car & Bike Wash, Detailing & Mechanics",
   description:
-    "Professional doorstep car wash, bike care, and garage services. Book instantly on our web app at app.shrawasticare.com with live technician tracking.",
+    "India's premier doorstep car wash and bike detailing service. Book showroom-grade eco foam washing, deep interior steam sanitization, and certified garage mechanics at your home in under 30 minutes via app.shrawasticare.com.",
+  keywords: [
+    "doorstep car wash",
+    "car wash at home",
+    "mobile car wash near me",
+    "doorstep bike wash",
+    "bike detailing at home",
+    "interior steam sanitization car",
+    "foam car wash service",
+    "ceramic coating doorstep",
+    "car rubbing polishing home",
+    "doorstep car mechanic",
+    "waterless eco car wash India",
+    "Shrawasti car care",
+    "car wash subscription",
+    "car cleaning app India",
+  ],
+  authors: [{ name: "Shrawasti Care", url: "https://www.shrawasticare.com" }],
+  creator: "Shrawasti Care",
+  publisher: "Shrawasti Care Pvt Ltd",
+  alternates: {
+    canonical: "https://www.shrawasticare.com",
+    languages: {
+      "en-IN": "https://www.shrawasticare.com",
+    },
+  },
+  robots: {
+    index: true,
+    follow: true,
+    nocache: false,
+    googleBot: {
+      index: true,
+      follow: true,
+      noimageindex: false,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   openGraph: {
-    title: "Shrawasti Car Care - Premium Doorstep Car & Bike Cleaning",
-    description: "Book showroom-grade doorstep car wash and bike detailing in 60 seconds on app.shrawasticare.com.",
+    type: "website",
+    locale: "en_IN",
     url: "https://www.shrawasticare.com",
-    images: [{ url: "/stitch_home.png", width: 1200, height: 630, alt: "Shrawasti PWA App" }],
+    siteName: "Shrawasti Care",
+    title: "Shrawasti Care - #1 Doorstep Car & Bike Wash, Detailing & Mechanics",
+    description:
+      "India's premier doorstep car wash and bike detailing platform. Showroom-grade eco foam wash, interior steam sanitization, and certified garage mechanics at your home in under 30 minutes.",
+    images: [
+      {
+        url: "/stitch_home.png",
+        width: 1200,
+        height: 630,
+        alt: "Shrawasti Doorstep Car and Bike Detailing PWA App",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Shrawasti Care - #1 Doorstep Car & Bike Wash, Detailing & Mechanics",
+    description:
+      "Book showroom-grade doorstep car foam wash, interior steam sanitization, and certified garage mechanics at your home in under 30 minutes.",
+    images: ["/stitch_home.png"],
+    creator: "@shrawasticare",
+    site: "@shrawasticare",
+  },
+  category: "Automotive",
+  other: {
+    "geo.region": "IN",
+    "geo.placename": "India",
+    "application-name": "Shrawasti Care",
+    "apple-mobile-web-app-title": "Shrawasti Care",
+    "apple-mobile-web-app-capable": "yes",
+    "apple-mobile-web-app-status-bar-style": "black-translucent",
   },
 };
 
@@ -235,9 +304,226 @@ const MEMBERSHIPS = [
   },
 ];
 
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": ["AutoRepair", "AutomotiveBusiness"],
+      "@id": "https://www.shrawasticare.com/#organization",
+      name: "Shrawasti Car & Bike Care",
+      alternateName: ["Shrawasti Care", "Shrawasti Doorstep Detailing"],
+      url: "https://www.shrawasticare.com",
+      logo: "https://www.shrawasticare.com/images/logo/shrawasti-app-icon.jpg",
+      image: "https://www.shrawasticare.com/stitch_home.png",
+      description:
+        "India's premier on-demand doorstep automotive detailing and mechanic platform. Professional eco foam car wash, interior steam cleaning, superbike detailing, and certified garage mechanics at your home.",
+      priceRange: "₹169 - ₹4999",
+      currenciesAccepted: "INR",
+      paymentAccepted: "Cash, Credit Card, Debit Card, UPI, Net Banking",
+      telephone: "+919876543210",
+      email: "support@shrawasticare.com",
+      address: {
+        "@type": "PostalAddress",
+        addressCountry: "IN",
+      },
+      geo: {
+        "@type": "GeoCoordinates",
+        latitude: "19.0760",
+        longitude: "72.8777",
+      },
+      areaServed: [
+        { "@type": "Country", name: "India" },
+        { "@type": "City", name: "Mumbai" },
+        { "@type": "City", name: "Pune" },
+        { "@type": "City", name: "Delhi NCR" },
+        { "@type": "City", name: "Bengaluru" },
+        { "@type": "City", name: "Hyderabad" },
+      ],
+      openingHoursSpecification: [
+        {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+          ],
+          opens: "07:00",
+          closes: "21:00",
+        },
+      ],
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: "4.9",
+        reviewCount: "50840",
+        bestRating: "5",
+        worstRating: "1",
+      },
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "Doorstep Vehicle Care Services",
+        itemListElement: [
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "Exterior Foam Bath & High-Gloss Rinse",
+              description:
+                "High-pressure snow foam wash, tyre dressing, glass polish, and streak-free microfiber drying at your doorstep.",
+            },
+            price: "299",
+            priceCurrency: "INR",
+          },
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "Interior Steam Deep Clean & Sanitization",
+              description:
+                "Full cabin vacuuming, upholstery steam cleaning, AC vent sterilization, and odor elimination.",
+            },
+            price: "899",
+            priceCurrency: "INR",
+          },
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "Signature 360 Full Vehicle Spa",
+              description:
+                "Complete bumper-to-bumper exterior snow foam, interior deep steam extraction, dashboard UV dress, and tyre dressing.",
+            },
+            price: "1299",
+            priceCurrency: "INR",
+          },
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "Motorcycle & Superbike Spa",
+              description:
+                "Degreasing chain, wheels, engine fin cleaning, pH-neutral wash, and chain lubrication at home.",
+            },
+            price: "169",
+            priceCurrency: "INR",
+          },
+        ],
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://www.shrawasticare.com/#website",
+      url: "https://www.shrawasticare.com",
+      name: "Shrawasti Care",
+      description: "Premier Doorstep Car & Bike Care Platform",
+      publisher: {
+        "@id": "https://www.shrawasticare.com/#organization",
+      },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://www.shrawasticare.com/#breadcrumb",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "Home",
+          item: "https://www.shrawasticare.com",
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Vehicles",
+          item: "https://www.shrawasticare.com/#vehicles",
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: "Services",
+          item: "https://www.shrawasticare.com/#services",
+        },
+        {
+          "@type": "ListItem",
+          position: 4,
+          name: "Club Membership",
+          item: "https://www.shrawasticare.com/#membership",
+        },
+        {
+          "@type": "ListItem",
+          position: 5,
+          name: "FAQ",
+          item: "https://www.shrawasticare.com/#faq",
+        },
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://www.shrawasticare.com/#faq",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "How does the Shrawasti doorstep car wash and bike cleaning service work?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Booking is effortless: open our web app (app.shrawasticare.com), select your vehicle category and model, pick your desired detailing package or custom add-ons, and choose your preferred arrival window. A certified, background-verified technician equipped with professional tools, high-pressure foam cannons, and specialized steam extractors will arrive right at your doorstep on time.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Do I need to supply water or electricity at my home?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Our mobile units are engineered with low-moisture eco-friendly foam technology, cordless equipment, and water-conserving sprayers that require minimal to zero utility setup from you. Whether you park in an individual villa, an apartment basement, or open society parking, our technicians carry what they need and leave zero messy water puddles behind.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "How quickly can a Shrawasti technician reach my doorstep?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "We operate dedicated neighborhood hubs for rapid dispatch. Our average doorstep arrival time is within 30 to 45 minutes of booking confirmation. You can also schedule slots up to 7 days in advance to perfectly match your weekly routine.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "What chemicals and products do you use on my car's paint and interior?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "We strictly use pH-neutral, ceramic-safe snow foams, natural carnauba liquid waxes, and hospital-grade biodegradable interior sanitizers. All wiping is performed with plush 450+ GSM scratch-free microfibers to ensure swirl-free, mirror-gloss paint protection every single wash.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Can I book certified garage mechanics for doorstep inspection and servicing?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. In addition to premium car washes and bike spas, the Shrawasti platform connects you to certified automotive technicians for periodic doorstep health checks, brake and battery diagnostics, fluid top-ups, and minor mechanical repairs right at your driveway.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "What payment methods are supported, and is there a satisfaction guarantee?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "We support secure digital payments via UPI, Credit/Debit cards, Net Banking, and Pay After Service. Every cleaning is backed by our 100% Satisfaction Guarantee: if you notice any missed spot or are not delighted with the finish, our technician will rectify it on the spot free of charge.",
+          },
+        },
+      ],
+    },
+  ],
+};
+
 export default function HomePage() {
   return (
     <div className="landing-page">
+      {/* Schema.org Structured Data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+      />
       {/* Navigation */}
       <nav className="nav" id="nav">
         <div className="container nav-inner">
@@ -264,6 +550,7 @@ export default function HomePage() {
             <li><a href="#addons">Add-ons</a></li>
             <li><a href="#how-it-works">How It Works</a></li>
             <li><a href="#membership">Club</a></li>
+            <li><a href="#faq">FAQ</a></li>
           </ul>
 
           <div className="nav-actions">
@@ -613,6 +900,20 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* FAQ Section for Top-Tier Google SERP Accordion & Rich Answers */}
+      <section className="faq-section" id="faq" aria-labelledby="faq-title">
+        <div className="container">
+          <div className="section-header">
+            <span className="section-eyebrow">COMMON QUESTIONS</span>
+            <h2 id="faq-title">Frequently Asked Questions</h2>
+            <p className="section-subtitle">
+              Learn how our doorstep car wash, eco foam detailing, and certified mechanic visits work.
+            </p>
+          </div>
+          <FaqAccordion />
+        </div>
+      </section>
+
       {/* Bottom CTA Banner */}
       <section className="cta-banner-section" id="cta">
         <div className="container">
@@ -679,6 +980,7 @@ export default function HomePage() {
               <li><a href="#services">Wash Packages</a></li>
               <li><a href="#addons">Add-on Treatments</a></li>
               <li><a href="#membership">Club Memberships</a></li>
+              <li><a href="#faq">Frequently Asked Questions</a></li>
             </ul>
           </div>
 

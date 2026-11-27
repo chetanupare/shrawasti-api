@@ -2,8 +2,17 @@ import type { Metadata } from "next";
 import { Provider } from "./provider";
 
 export const metadata: Metadata = {
-  title: "Shrawasti desk",
-  description: "Manage Shrawasti bookings, crew, and catalog.",
+  metadataBase: new URL("https://www.shrawasticare.com"),
+  title: {
+    default: "Shrawasti Care - Premium Doorstep Car & Bike Cleaning",
+    template: "%s | Shrawasti Care",
+  },
+  description:
+    "India's premier doorstep car wash, bike detailing, and certified garage mechanics. Book showroom-grade eco foam washing & steam sanitization at your home in under 30 minutes.",
+  icons: {
+    icon: "/images/icon.png",
+    apple: "/images/icon.png",
+  },
 };
 
 export default function RootLayout({
