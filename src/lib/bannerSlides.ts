@@ -1,0 +1,54 @@
+export type SlideService = {
+  id: string;
+  name: string;
+  description?: string | null;
+  category?: string | null;
+  prices?: Record<string, number> | null;
+};
+
+const CAR_BODIES = ["hatchback", "sedan", "suv", "7_seater"];
+const BIKE_BODIES = ["scooter", "bike", "sport_bike", "cruiser"];
+
+function inr(amount: number) {
+  return `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+}
+
+function amounts(prices: Record<string, number> | null | undefined, keys: string[]) {
+  return keys.map((key) => Number(prices?.[key])).filter((amount) => amount > 0);
+}
+
+function priceLabel(values: number[]) {
+  if (!values.length) return null;
+  const lowest = Math.min(...values);
+  return values.length > 1 ? `From ${inr(lowest)}` : inr(lowest);
+}
+
+function cheapest(services: SlideService[], keys: string[]) {
+  const ranked = services
+    .map((service) => ({ service, values: amounts(service.prices, keys) }))
+    .filter((item) => item.values.length > 0)
+    .sort((a, b) => Math.min(...a.values) - Math.min(...b.values));
+  const best = ranked[0];
+  if (!best) return { serviceId: null, priceLabel: null, amount: null };
+  return {
+    serviceId: best.service.id,
+    priceLabel: priceLabel(best.values),
+    amount: Math.min(...best.values),
+  };
+}
+
+export function bannerSlides(services: SlideService[]) {
+  const cars = services.filter((service) => {
+    const text = `${service.category || ""} ${service.name}`.toLowerCase();
+    if (/bike|2w|premium wash|vacuum/.test(text)) return false;
+    return /wash|4w|car/.test(text);
+  });
+  const bikes = services.filter((service) => /bike|premium wash/i.test(`${service.name} ${service.description || ""}`));
+  const vacuums = services.filter((service) => /vacuum/i.test(service.name));
+
+  return [
+    { id: "cars", ...cheapest(cars, CAR_BODIES) },
+    { id: "bikes", ...cheapest(bikes, BIKE_BODIES) },
+    { id: "vacuum", ...cheapest(vacuums, CAR_BODIES) },
+  ];
+}

@@ -11,6 +11,7 @@
 */
 
 import "./page.css";
+import { MobileNavButton } from "./MobileNavButton";
 
 export const metadata = {
   title: "Shrawasti Car Care - Premium Doorstep Car Cleaning",
@@ -22,22 +23,9 @@ export const metadata = {
 
 export default function HomePage() {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <meta charSet="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="description" content="Professional car wash and garage services at your doorstep" />
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="use-credentials" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body>
-        {/* Navigation */}
-        <nav className="nav" id="nav">
+    <div className="landing-page">
+      {/* Navigation */}
+      <nav className="nav" id="nav">
           <div className="container">
             <a href="#hero" className="nav-logo">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -63,22 +51,8 @@ export default function HomePage() {
           </div>
         </nav>
 
-        {/* Mobile menu trigger (inline onclick) */}
-        <button
-          className="mobile-nav-btn"
-          aria-label="Open menu"
-          onClick={(e) => {
-            e.currentTarget.classList.toggle("open");
-            const navLinks = document.getElementById("navLinks");
-            if (navLinks) {
-              navLinks.classList.toggle("open");
-            }
-          }}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-        </button>
+        {/* Mobile menu trigger */}
+        <MobileNavButton />
 
         {/* Hero Section */}
         <section className="hero" id="hero">
@@ -382,7 +356,6 @@ export default function HomePage() {
             &copy; 2024 Shrawasti Car Care. All rights reserved.
           </div>
         </footer>
-      </body>
-    </html>
+    </div>
   );
 }
