@@ -552,6 +552,7 @@ export default function HomePage() {
             <li><a href="#how-it-works">How It Works</a></li>
             <li><a href="#membership">Club</a></li>
             <li><a href="#faq">FAQ</a></li>
+            <li className="mobile-only-link"><a href="/login">Admin Login 🔒</a></li>
           </ul>
 
           <div className="nav-actions">

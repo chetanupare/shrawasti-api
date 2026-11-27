@@ -118,12 +118,6 @@ export function VehicleMarquee() {
           </div>
         </div>
       </div>
-
-      {/* Bottom fleet count indicator */}
-      <div className="marquee-footer-info">
-        <span className="pulse-fleet-dot" />
-        <span>Live Catalog synced with <strong>Supabase</strong> • Over 300+ models supported with doorstep water-saving wash</span>
-      </div>
     </div>
   );
 }
