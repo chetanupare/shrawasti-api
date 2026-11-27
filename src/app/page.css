@@ -520,56 +520,6 @@ h1, h2, h3, h4, .brand-name {
   gap: 5px;
 }
 
-/* Mini URL Pill inside phone */
-.phone-url-bar-container {
-  display: flex;
-  align-items: center;
-  background: #17241C;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  z-index: 5;
-  padding: 0 0.5rem;
-}
-
-.phone-url-bar {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  height: 28px;
-  color: #A7F3D0;
-  font-size: 0.7rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition: color 0.2s;
-}
-
-.phone-url-bar:hover {
-  color: #FFFFFF;
-}
-
-.url-lock-icon {
-  font-size: 0.65rem;
-}
-
-.phone-reload-btn {
-  background: transparent;
-  border: none;
-  color: #6EE7B7;
-  cursor: pointer;
-  padding: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  transition: background 0.2s, transform 0.2s;
-}
-
-.phone-reload-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  transform: rotate(90deg);
-}
-
 /* Screen Image / Iframe Viewport */
 .phone-screen-viewport {
   flex: 1;
@@ -648,6 +598,7 @@ h1, h2, h3, h4, .brand-name {
   background: rgba(255, 255, 255, 0.8);
   border-radius: 9999px;
   z-index: 5;
+  pointer-events: none;
 }
 
 /* =========================================================================

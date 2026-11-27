@@ -3,13 +3,7 @@
 import React, { useState } from "react";
 
 export function AppPhoneMockup() {
-  const [iframeKey, setIframeKey] = useState<number>(1);
   const [isIframeLoading, setIsIframeLoading] = useState<boolean>(true);
-
-  const handleReloadIframe = () => {
-    setIsIframeLoading(true);
-    setIframeKey((prev) => prev + 1);
-  };
 
   return (
     <div className="phone-showcase-container">
@@ -53,37 +47,7 @@ export function AppPhoneMockup() {
               </div>
             </div>
 
-            {/* PWA URL Bar with reload trigger */}
-            <div className="phone-url-bar-container">
-              <a
-                href="https://app.shrawasticare.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="phone-url-bar"
-                title="Open app.shrawasticare.com in new tab"
-              >
-                <span className="url-lock-icon">🔒</span>
-                <span className="url-text">app.shrawasticare.com</span>
-                <span className="url-arrow">↗</span>
-              </a>
-
-              <button
-                type="button"
-                className="phone-reload-btn"
-                onClick={handleReloadIframe}
-                title="Reload web app in shell"
-                aria-label="Reload web app"
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <path d="M21 2v6h-6" />
-                  <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
-                  <path d="M3 22v-6h6" />
-                  <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Viewport: Actual Live Web Iframe */}
+            {/* Viewport: Actual Live Web Iframe without URL bar (pure native app look) */}
             <div className="phone-screen-viewport">
               <div className="live-iframe-wrapper">
                 {isIframeLoading && (
@@ -93,7 +57,6 @@ export function AppPhoneMockup() {
                   </div>
                 )}
                 <iframe
-                  key={iframeKey}
                   src="https://app.shrawasticare.com/"
                   title="Shrawasti Live PWA App"
                   className="phone-live-iframe"
