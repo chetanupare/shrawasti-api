@@ -49,7 +49,7 @@ export async function insertWithinCapacity(row: BookingInsert) {
        FROM public.bookings WHERE schedule_date = $1`,
       [row.schedule_date]
     );
-    const bookings: SlotBooking[] = bookingRows.rows.map((item) => ({
+    const bookings: SlotBooking[] = bookingRows.rows.map((item: any) => ({
       id: item.id,
       scheduleTime: String(item.schedule_time || ""),
       status: String(item.status || ""),
