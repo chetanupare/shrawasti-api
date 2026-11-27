@@ -28,7 +28,33 @@ export function isAbandonedOnline(booking: SlotBooking, now = Date.now()) {
 }
 
 export function normalizeSlotLabel(value: string) {
-  return String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!value) return "";
+  let s = String(value).trim().toLowerCase();
+  s = s.replace(/[\u2012\u2013\u2014\u2015]/g, "-");
+  s = s.replace(/\s+/g, " ");
+
+  const parts = s.split("-").map((p) => p.trim());
+  const formatPart = (p: string) => {
+    const m = p.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
+    if (!m) return p;
+    const hour = parseInt(m[1], 10);
+    const min = m[2] || "00";
+    const mer = (m[3] || "").toLowerCase();
+    const hh = String(hour).padStart(2, "0");
+    return mer ? `${hh}:${min} ${mer}` : `${hh}:${min}`;
+  };
+
+  return parts.map(formatPart).join(" - ");
+}
+
+export function slotMatches(slotLabelA: string, slotLabelB: string) {
+  const normA = normalizeSlotLabel(slotLabelA);
+  const normB = normalizeSlotLabel(slotLabelB);
+  if (!normA || !normB) return false;
+  if (normA === normB) return true;
+  const startA = normA.split("-")[0].trim();
+  const startB = normB.split("-")[0].trim();
+  return startA === startB;
 }
 
 export function holdsSlot(booking: SlotBooking | string | null | undefined, now = Date.now()) {
@@ -43,17 +69,11 @@ export function holdsSlot(booking: SlotBooking | string | null | undefined, now 
 }
 
 export function withAvailability(slots: SlotInput[], bookings: SlotBooking[]) {
-  const counts = new Map<string, number>();
-  for (const booking of bookings) {
-    if (!holdsSlot(booking)) continue;
-    const key = normalizeSlotLabel(booking.scheduleTime);
-    if (!key) continue;
-    counts.set(key, (counts.get(key) || 0) + 1);
-  }
+  const activeBookings = bookings.filter((b) => holdsSlot(b));
 
   return slots.map((slot) => {
     const capacity = Math.max(0, Number(slot.maxCapacity) || 0);
-    const booked = counts.get(normalizeSlotLabel(slot.slotTime)) || 0;
+    const booked = activeBookings.filter((b) => slotMatches(slot.slotTime, b.scheduleTime)).length;
     const active = slot.isActive !== false;
     const remaining = Math.max(0, capacity - booked);
     return {
@@ -70,7 +90,7 @@ export function withAvailability(slots: SlotInput[], bookings: SlotBooking[]) {
 
 export function decideSlot(slots: SlotInput[], bookings: SlotBooking[], scheduleTime: string) {
   const match = withAvailability(slots, bookings).find(
-    (slot) => slot.isActive && normalizeSlotLabel(slot.slotTime) === normalizeSlotLabel(scheduleTime)
+    (slot) => slot.isActive && slotMatches(slot.slotTime, scheduleTime)
   );
   if (!match) return { ok: false as const, error: "This arrival window is not open." };
   if (!match.isAvailable) return { ok: false as const, error: "This arrival window is full." };
@@ -79,7 +99,7 @@ export function decideSlot(slots: SlotInput[], bookings: SlotBooking[], schedule
 
 export function isOverCapacity(slots: SlotInput[], bookings: SlotBooking[], scheduleTime: string) {
   const match = withAvailability(slots, bookings).find(
-    (slot) => normalizeSlotLabel(slot.slotTime) === normalizeSlotLabel(scheduleTime)
+    (slot) => slotMatches(slot.slotTime, scheduleTime)
   );
   return !!match && match.booked > match.maxCapacity;
 }

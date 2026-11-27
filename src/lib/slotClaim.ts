@@ -83,7 +83,7 @@ export async function insertWithinCapacity(row: BookingInsert) {
       ) VALUES (
         $1, $2, $3::jsonb, $4::jsonb, $5::jsonb,
         $6, $7, $8, $9, $10, $11, $12, $13, $14
-      ) RETURNING id, user_id, status, payment_status, total`,
+      ) RETURNING id, user_id, status, payment_status, total, created_at, schedule_date, schedule_time`,
       [
         row.user_id,
         row.vehicle_id,

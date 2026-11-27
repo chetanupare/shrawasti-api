@@ -5,6 +5,8 @@ import { loadServicePrices } from "@/lib/servicePrices";
 import { requireAuth } from "@/middleware/auth";
 import { createRazorpayOrderForBooking } from "@/lib/razorpayOrder";
 import { quoteCoupon, redeemCoupon } from "@/lib/coupons";
+import { insertWithinCapacity } from "@/lib/slotClaim";
+import { evaluateSchedule } from "@/lib/slotGate";
 
 export async function GET(request: Request) {
   try {
@@ -261,20 +263,73 @@ export async function POST(request: Request) {
       idempotency_key: idempotencyKey || null,
     };
 
-    const { data: savedBooking, error: insertError } = await supabaseAdmin
-      .from("bookings")
-      .insert(newBooking)
-      .select()
-      .single();
+    let savedBooking: any = null;
 
-    if (insertError) {
-      if (insertError.code === '23505') {
-         const { data: existing } = await supabaseAdmin.from("bookings").select("*").eq("idempotency_key", idempotencyKey).single();
-         if (existing) {
-           return NextResponse.json({ booking: { id: existing.id, status: existing.status } });
-         }
+    const claimResult = await insertWithinCapacity(newBooking);
+    if (!claimResult.fallback) {
+      if (claimResult.duplicate) {
+        if (idempotencyKey) {
+          const { data: existing } = await supabaseAdmin
+            .from("bookings")
+            .select("*")
+            .eq("idempotency_key", idempotencyKey)
+            .single();
+          if (existing) {
+            return NextResponse.json({
+              booking: {
+                id: existing.id,
+                userId: existing.user_id,
+                status: existing.status,
+                paymentStatus: existing.payment_status,
+                total: existing.total,
+              },
+            });
+          }
+        }
       }
-      return NextResponse.json({ error: insertError.message }, { status: 500 });
+      if (claimResult.error) {
+        return NextResponse.json({ error: claimResult.error }, { status: claimResult.status || 409 });
+      }
+      savedBooking = claimResult.booking;
+    } else {
+      // Fallback path: verify capacity before inserting via Supabase
+      const { decision } = await evaluateSchedule(scheduleDate, scheduleTime);
+      if (decision && !decision.ok) {
+        return NextResponse.json({ error: decision.error }, { status: 409 });
+      }
+
+      const { data: fallbackBooking, error: insertError } = await supabaseAdmin
+        .from("bookings")
+        .insert(newBooking)
+        .select()
+        .single();
+
+      if (insertError) {
+        if (insertError.code === "23505" && idempotencyKey) {
+          const { data: existing } = await supabaseAdmin
+            .from("bookings")
+            .select("*")
+            .eq("idempotency_key", idempotencyKey)
+            .single();
+          if (existing) {
+            return NextResponse.json({
+              booking: {
+                id: existing.id,
+                userId: existing.user_id,
+                status: existing.status,
+                paymentStatus: existing.payment_status,
+                total: existing.total,
+              },
+            });
+          }
+        }
+        return NextResponse.json({ error: insertError.message }, { status: 500 });
+      }
+      savedBooking = fallbackBooking;
+    }
+
+    if (!savedBooking || !savedBooking.id) {
+      return NextResponse.json({ error: "Could not create booking" }, { status: 500 });
     }
 
     if (quote.couponId && discount > 0) {
