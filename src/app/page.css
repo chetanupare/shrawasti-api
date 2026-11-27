@@ -188,6 +188,28 @@ h1, h2, h3, h4, .brand-name {
   gap: 1rem;
 }
 
+.nav-admin-login-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.95rem;
+  background: rgba(26, 107, 60, 0.06);
+  border: 1px solid rgba(26, 107, 60, 0.22);
+  color: var(--shra-primary-dark);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 9999px;
+  transition: all 0.2s ease;
+}
+
+.nav-admin-login-btn:hover {
+  background: var(--shra-primary);
+  color: #FFFFFF;
+  border-color: var(--shra-primary);
+  transform: translateY(-1px);
+}
+
 .nav-cta-pwa {
   display: inline-flex;
   align-items: center;

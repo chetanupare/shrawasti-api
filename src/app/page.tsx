@@ -267,6 +267,19 @@ export default function HomePage() {
 
           <div className="nav-actions">
             <a
+              href="/login"
+              className="nav-admin-login-btn"
+              title="Sign in to the Admin Desk"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <polyline points="10 17 15 12 10 7" />
+                <line x1="15" y1="12" x2="3" y2="12" />
+              </svg>
+              <span>Admin Login</span>
+            </a>
+
+            <a
               href="https://app.shrawasticare.com/"
               target="_blank"
               rel="noopener noreferrer"
@@ -315,7 +328,7 @@ export default function HomePage() {
                 className="hero-primary-btn"
               >
                 <span className="btn-lightning">⚡</span>
-                <span className="btn-label">Book on Web App</span>
+                <span className="btn-label">Launch PWA App</span>
                 <span className="btn-domain">app.shrawasticare.com ↗</span>
               </a>
 
@@ -395,7 +408,7 @@ export default function HomePage() {
                   <p className="vehicle-examples">{v.example}</p>
                   <div className="vehicle-footer">
                     <span className="vehicle-price">{v.price}</span>
-                    <span className="vehicle-arrow">Book →</span>
+                    <span className="vehicle-arrow">Select in App ↗</span>
                   </div>
                 </div>
               </a>
@@ -460,8 +473,8 @@ export default function HomePage() {
                     rel="noopener noreferrer"
                     className={`service-card-btn ${pkg.popular ? "btn-primary" : "btn-secondary"}`}
                   >
-                    <span>Book This Package</span>
-                    <span>→</span>
+                    <span>Select on Web App</span>
+                    <span>↗</span>
                   </a>
                 </div>
               </div>
@@ -611,7 +624,7 @@ export default function HomePage() {
                   rel="noopener noreferrer"
                   className={`member-btn ${plan.highlight ? "btn-emerald" : "btn-outline"}`}
                 >
-                  Join {plan.name}
+                  View {plan.name} in App ↗
                 </a>
               </div>
             ))}
