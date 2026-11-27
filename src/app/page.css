@@ -287,29 +287,6 @@ h1, h2, h3, h4, .brand-name {
   z-index: 1;
 }
 
-.hero-trust-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  background: #FFFFFF;
-  border: 1px solid rgba(26, 107, 60, 0.18);
-  box-shadow: var(--shra-shadow-sm);
-  padding: 0.4rem 0.95rem;
-  border-radius: 9999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--shra-text-secondary);
-  margin-bottom: 1.5rem;
-}
-
-.pill-star {
-  color: #D97706;
-}
-
-.pill-divider {
-  color: var(--shra-text-muted);
-}
-
 .hero-title {
   font-size: clamp(2.5rem, 4.2vw, 3.6rem);
   font-weight: 800;
@@ -390,45 +367,6 @@ h1, h2, h3, h4, .brand-name {
   color: var(--shra-primary);
 }
 
-/* Price ticker */
-.hero-price-ticker {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-bottom: 2rem;
-  padding: 0.85rem 1.25rem;
-  background: rgba(26, 107, 60, 0.05);
-  border: 1px solid rgba(26, 107, 60, 0.12);
-  border-radius: 12px;
-}
-
-.ticker-label {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--shra-primary-dark);
-}
-
-.ticker-chips {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.ticker-chip {
-  font-size: 0.82rem;
-  background: #FFFFFF;
-  padding: 0.25rem 0.65rem;
-  border-radius: 6px;
-  border: 1px solid rgba(26, 107, 60, 0.15);
-  color: var(--shra-text-secondary);
-}
-
-.ticker-chip strong {
-  color: var(--shra-primary-dark);
-}
-
 .hero-trust-row {
   display: flex;
   align-items: center;
@@ -455,122 +393,11 @@ h1, h2, h3, h4, .brand-name {
   position: relative;
 }
 
-.mockup-header-callout {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.callout-live-pill {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  background: #10B981;
-  color: #FFFFFF;
-  padding: 0.25rem 0.65rem;
-  border-radius: 9999px;
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
-}
-
-.callout-hint {
-  font-size: 0.82rem;
-  color: var(--shra-text-muted);
-}
-
 .phone-showcase-container {
   display: flex;
   flex-direction: column;
   align-items: center;
   width: 100%;
-}
-
-/* Mode Switcher: Live Web App vs Screens Tour */
-.phone-mode-selector {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: #FFFFFF;
-  padding: 0.35rem;
-  border-radius: 9999px;
-  box-shadow: var(--shra-shadow-md);
-  border: 1px solid var(--shra-border);
-  margin-bottom: 1rem;
-  max-width: 100%;
-}
-
-.mode-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border: none;
-  background: transparent;
-  border-radius: 9999px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--shra-text-secondary);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.mode-btn.active {
-  background: var(--shra-primary);
-  color: #FFFFFF;
-  box-shadow: 0 2px 10px rgba(26, 107, 60, 0.3);
-}
-
-.live-indicator-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #10B981;
-  box-shadow: 0 0 8px #10B981;
-  animation: pulse-dot 1.5s infinite;
-}
-
-.mode-btn.active .live-indicator-dot {
-  background: #A7F3D0;
-  box-shadow: 0 0 10px #A7F3D0;
-}
-
-.phone-screen-tabs {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 1.25rem;
-  background: #FFFFFF;
-  padding: 0.3rem;
-  border-radius: 9999px;
-  box-shadow: var(--shra-shadow-sm);
-  border: 1px solid var(--shra-border);
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.phone-tab-btn {
-  display: flex;
-  align-items: center;
-  padding: 0.35rem 0.85rem;
-  background: transparent;
-  border: none;
-  border-radius: 9999px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.phone-tab-btn .tab-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--shra-text-secondary);
-}
-
-.phone-tab-btn.active {
-  background: var(--shra-primary-light);
-}
-
-.phone-tab-btn.active .tab-label {
-  color: #FFFFFF;
 }
 
 /* Smartphone Hardware Frame */
@@ -821,103 +648,6 @@ h1, h2, h3, h4, .brand-name {
   background: rgba(255, 255, 255, 0.8);
   border-radius: 9999px;
   z-index: 5;
-}
-
-/* Floating Accent Badges around Phone */
-.floating-badge {
-  position: absolute;
-  z-index: 20;
-  background: #FFFFFF;
-  padding: 0.65rem 1rem;
-  border-radius: 14px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
-  border: 1px solid var(--shra-border);
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  animation: float 4s ease-in-out infinite alternate;
-}
-
-@keyframes float {
-  0% { transform: translateY(0px); }
-  100% { transform: translateY(-8px); }
-}
-
-.badge-top-right {
-  top: 60px;
-  right: -50px;
-}
-
-.badge-bottom-left {
-  bottom: 120px;
-  left: -50px;
-  animation-delay: -2s;
-}
-
-.badge-pulse-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #10B981;
-  box-shadow: 0 0 10px #10B981;
-}
-
-.badge-star-icon {
-  color: #D97706;
-  font-size: 1.1rem;
-}
-
-.badge-title {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--shra-text-primary);
-  line-height: 1.2;
-}
-
-.badge-subtitle {
-  font-size: 0.7rem;
-  color: var(--shra-text-muted);
-}
-
-/* Phone Action Footer */
-.phone-action-footer {
-  margin-top: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.phone-live-pwa-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.75rem 1.4rem;
-  background: #0F1713;
-  color: #FFFFFF;
-  text-decoration: none;
-  font-weight: 700;
-  font-size: 0.9rem;
-  border-radius: 9999px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-  border: 1px solid #2B3A30;
-  transition: all 0.2s ease;
-}
-
-.phone-live-pwa-btn:hover {
-  background: var(--shra-primary);
-  transform: translateY(-2px);
-}
-
-.phone-live-pwa-btn .btn-domain {
-  color: #6EE7B7;
-  font-size: 0.78rem;
-}
-
-.phone-install-hint {
-  font-size: 0.75rem;
-  color: var(--shra-text-muted);
-  text-align: center;
 }
 
 /* =========================================================================
@@ -2041,7 +1771,6 @@ h1, h2, h3, h4, .brand-name {
   }
 
   .hero-cta-group,
-  .hero-price-ticker,
   .hero-trust-row {
     justify-content: center;
   }
@@ -2073,11 +1802,6 @@ h1, h2, h3, h4, .brand-name {
 
   .mobile-nav-btn {
     display: block;
-  }
-
-  .badge-top-right,
-  .badge-bottom-left {
-    display: none;
   }
 
   .phone-chassis {

@@ -303,12 +303,6 @@ export default function HomePage() {
         <div className="container hero-container">
           {/* Left Column: Hero Copy */}
           <div className="hero-content">
-            <div className="hero-trust-pill">
-              <span className="pill-star">★ 4.9/5 Rating</span>
-              <span className="pill-divider">•</span>
-              <span>50,000+ Doorstep Cleanings</span>
-            </div>
-
             <h1 className="hero-title">
               Professional Car & Bike Care.{" "}
               <span className="hero-gradient-text">Right At Your Doorstep.</span>
@@ -339,17 +333,6 @@ export default function HomePage() {
               </a>
             </div>
 
-            {/* Quick Price Barometer */}
-            <div className="hero-price-ticker">
-              <div className="ticker-label">Starting Rates:</div>
-              <div className="ticker-chips">
-                <span className="ticker-chip">🏍️ Bikes <strong>₹169</strong></span>
-                <span className="ticker-chip">🚗 Hatchback <strong>₹299</strong></span>
-                <span className="ticker-chip">🚘 Sedan <strong>₹349</strong></span>
-                <span className="ticker-chip">🚙 SUV <strong>₹399</strong></span>
-              </div>
-            </div>
-
             {/* Trust Badges Bar */}
             <div className="hero-trust-row">
               <div className="trust-item">
@@ -369,10 +352,6 @@ export default function HomePage() {
 
           {/* Right Column: Interactive PWA Smartphone Mockup */}
           <div className="hero-mockup-wrapper">
-            <div className="mockup-header-callout">
-              <span className="callout-live-pill">LIVE PWA PREVIEW</span>
-              <span className="callout-hint">Tap tabs to preview screens</span>
-            </div>
             <AppPhoneMockup />
           </div>
         </div>

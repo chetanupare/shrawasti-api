@@ -2,30 +2,9 @@
 
 import React, { useState } from "react";
 
-type ViewMode = "live" | "screens";
-type ScreenKey = "home" | "services" | "garage" | "location" | "bookings";
-
-interface ScreenData {
-  id: ScreenKey;
-  label: string;
-  img: string;
-}
-
-const SCREENS: ScreenData[] = [
-  { id: "home", label: "Home", img: "/stitch_home.png" },
-  { id: "services", label: "Services", img: "/stitch_services.png" },
-  { id: "garage", label: "Garage", img: "/stitch_garage.png" },
-  { id: "location", label: "Location", img: "/stitch_location.png" },
-  { id: "bookings", label: "Tracking", img: "/stitch_bookings.png" },
-];
-
 export function AppPhoneMockup() {
-  const [viewMode, setViewMode] = useState<ViewMode>("live");
-  const [activeScreen, setActiveScreen] = useState<ScreenKey>("home");
   const [iframeKey, setIframeKey] = useState<number>(1);
   const [isIframeLoading, setIsIframeLoading] = useState<boolean>(true);
-
-  const currentScreen = SCREENS.find((s) => s.id === activeScreen) || SCREENS[0];
 
   const handleReloadIframe = () => {
     setIsIframeLoading(true);
@@ -34,65 +13,8 @@ export function AppPhoneMockup() {
 
   return (
     <div className="phone-showcase-container">
-      {/* View Mode Toggle: Live Interactive Web App vs Screen Tour */}
-      <div className="phone-mode-selector">
-        <button
-          type="button"
-          className={`mode-btn ${viewMode === "live" ? "active" : ""}`}
-          onClick={() => setViewMode("live")}
-        >
-          <span className="live-indicator-dot" />
-          <span>Live Interactive Web App</span>
-        </button>
-
-        <button
-          type="button"
-          className={`mode-btn ${viewMode === "screens" ? "active" : ""}`}
-          onClick={() => setViewMode("screens")}
-        >
-          <span>App Screens Tour</span>
-        </button>
-      </div>
-
-      {/* Screen selector pills when in "screens" tour mode */}
-      {viewMode === "screens" && (
-        <div className="phone-screen-tabs" role="tablist" aria-label="App screen previews">
-          {SCREENS.map((screen) => {
-            const isActive = screen.id === activeScreen;
-            return (
-              <button
-                key={screen.id}
-                role="tab"
-                aria-selected={isActive}
-                className={`phone-tab-btn ${isActive ? "active" : ""}`}
-                onClick={() => setActiveScreen(screen.id)}
-              >
-                <span className="tab-label">{screen.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {/* Main Smartphone Hardware Mockup */}
       <div className="phone-shell-wrapper">
-        {/* Floating Badges */}
-        <div className="floating-badge badge-top-right">
-          <div className="badge-pulse-dot" />
-          <div>
-            <div className="badge-title">Doorstep In 30 Mins</div>
-            <div className="badge-subtitle">Certified technician arrives</div>
-          </div>
-        </div>
-
-        <div className="floating-badge badge-bottom-left">
-          <div className="badge-star-icon">★</div>
-          <div>
-            <div className="badge-title">4.9 / 5 Rating</div>
-            <div className="badge-subtitle">Over 50,000+ washes</div>
-          </div>
-        </div>
-
         {/* The Realistic Chassis */}
         <div className="phone-chassis">
           {/* Side Hardware Buttons */}
@@ -145,76 +67,45 @@ export function AppPhoneMockup() {
                 <span className="url-arrow">↗</span>
               </a>
 
-              {viewMode === "live" && (
-                <button
-                  type="button"
-                  className="phone-reload-btn"
-                  onClick={handleReloadIframe}
-                  title="Reload web app in shell"
-                  aria-label="Reload web app"
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M21 2v6h-6" />
-                    <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
-                    <path d="M3 22v-6h6" />
-                    <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
-                  </svg>
-                </button>
-              )}
+              <button
+                type="button"
+                className="phone-reload-btn"
+                onClick={handleReloadIframe}
+                title="Reload web app in shell"
+                aria-label="Reload web app"
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M21 2v6h-6" />
+                  <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+                  <path d="M3 22v-6h6" />
+                  <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+                </svg>
+              </button>
             </div>
 
-            {/* Viewport: Actual Live Web Iframe or Screenshot Preview */}
+            {/* Viewport: Actual Live Web Iframe */}
             <div className="phone-screen-viewport">
-              {viewMode === "live" ? (
-                <div className="live-iframe-wrapper">
-                  {isIframeLoading && (
-                    <div className="iframe-loading-spinner">
-                      <div className="spinner-ring" />
-                      <span className="spinner-text">Connecting to Live Web App...</span>
-                    </div>
-                  )}
-                  <iframe
-                    key={iframeKey}
-                    src="https://app.shrawasticare.com/"
-                    title="Shrawasti Live PWA App"
-                    className="phone-live-iframe"
-                    allow="geolocation; camera"
-                    onLoad={() => setIsIframeLoading(false)}
-                  />
-                </div>
-              ) : (
-                <img
-                  key={currentScreen.id}
-                  src={currentScreen.img}
-                  alt={`Shrawasti PWA screen - ${currentScreen.label}`}
-                  className="phone-screen-img"
-                  loading="eager"
+              <div className="live-iframe-wrapper">
+                {isIframeLoading && (
+                  <div className="iframe-loading-spinner">
+                    <div className="spinner-ring" />
+                    <span className="spinner-text">Connecting to Live Web App...</span>
+                  </div>
+                )}
+                <iframe
+                  key={iframeKey}
+                  src="https://app.shrawasticare.com/"
+                  title="Shrawasti Live PWA App"
+                  className="phone-live-iframe"
+                  allow="geolocation; camera"
+                  onLoad={() => setIsIframeLoading(false)}
                 />
-              )}
+              </div>
             </div>
 
             {/* Home Swipe Indicator */}
             <div className="phone-home-indicator" />
           </div>
-        </div>
-
-        {/* Live CTA button directly under mockup */}
-        <div className="phone-action-footer">
-          <a
-            href="https://app.shrawasticare.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="phone-live-pwa-btn"
-          >
-            <span className="btn-icon">⚡</span>
-            <span>Open in Fullscreen Browser</span>
-            <span className="btn-domain">app.shrawasticare.com ↗</span>
-          </a>
-          <span className="phone-install-hint">
-            {viewMode === "live"
-              ? "Interact directly in the phone above or launch in browser"
-              : "No app store download required • Installs instantly on iOS & Android"}
-          </span>
         </div>
       </div>
     </div>
