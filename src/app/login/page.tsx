@@ -26,7 +26,7 @@ export default function LoginPage() {
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
-        router.push("/");
+        router.push("/dashboard");
       } else {
         setCheckingSession(false);
       }
@@ -51,7 +51,7 @@ export default function LoginPage() {
     }
 
     if (data.session) {
-      router.push("/");
+      router.push("/dashboard");
     }
   };
 

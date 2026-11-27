@@ -6,17 +6,17 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/admin/", "/api/provider/", "/login"],
+        disallow: ["/api/admin/", "/api/provider/", "/login", "/dashboard", "/admin"],
       },
       {
         userAgent: "Googlebot",
         allow: "/",
-        disallow: ["/api/admin/", "/api/provider/", "/login"],
+        disallow: ["/api/admin/", "/api/provider/", "/login", "/dashboard", "/admin"],
       },
       {
         userAgent: "Bingbot",
         allow: "/",
-        disallow: ["/api/admin/", "/api/provider/", "/login"],
+        disallow: ["/api/admin/", "/api/provider/", "/login", "/dashboard", "/admin"],
       },
     ],
     sitemap: "https://www.shrawasticare.com/sitemap.xml",
