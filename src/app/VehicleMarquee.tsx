@@ -1,55 +1,43 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo } from "react";
 import { SHOWCASE_VEHICLES, VehicleShowcaseCard } from "@/lib/catalogShowcase";
 
+// Deterministic seeded shuffle to prevent hydration mismatch while ensuring a diverse random mix
+function shuffleWithSeed<T>(items: T[], seed: number): T[] {
+  const array = [...items];
+  let m = array.length;
+  let s = seed;
+  const random = () => {
+    s |= 0;
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  while (m) {
+    const i = Math.floor(random() * m--);
+    const temp = array[m];
+    array[m] = array[i];
+    array[i] = temp;
+  }
+  return array;
+}
+
 export function VehicleMarquee() {
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  // Randomly distribute vehicles across two infinite scrolling rows
+  const { loopRow1, loopRow2 } = useMemo(() => {
+    const shuffled = shuffleWithSeed(SHOWCASE_VEHICLES, 1337);
+    const mid = Math.ceil(shuffled.length / 2);
+    const row1 = shuffled.slice(0, mid);
+    const row2 = shuffled.slice(mid);
 
-  const categories = [
-    { id: "all", label: "All Vehicles (300+ Models)" },
-    { id: "suv", label: "SUVs & 7-Seaters" },
-    { id: "sedan", label: "Sedans" },
-    { id: "hatchback", label: "Hatchbacks" },
-    { id: "bike", label: "Bikes & Scooters" },
-    { id: "coupe", label: "Luxury & Coupes" },
-  ];
-
-  const filteredVehicles = SHOWCASE_VEHICLES.filter((v) => {
-    if (selectedCategory === "all") return true;
-    if (selectedCategory === "suv") {
-      const bt = v.bodyType.toLowerCase();
-      return bt.includes("suv") || bt.includes("7") || bt.includes("mpv") || bt.includes("crossover");
-    }
-    if (selectedCategory === "sedan") {
-      const bt = v.bodyType.toLowerCase();
-      return bt.includes("sedan") || bt.includes("liftback");
-    }
-    if (selectedCategory === "hatchback") {
-      return v.bodyType.toLowerCase().includes("hatch");
-    }
-    if (selectedCategory === "bike") {
-      return v.category.toLowerCase() === "bike" || v.bodyType.toLowerCase().includes("bike") || v.bodyType.toLowerCase().includes("scooter") || v.bodyType.toLowerCase().includes("cruiser");
-    }
-    if (selectedCategory === "coupe") {
-      const bt = v.bodyType.toLowerCase();
-      return bt.includes("coupe") || bt.includes("convertible") || bt.includes("roadster");
-    }
-    return true;
-  });
-
-  // Split into 2 rows for opposite scrolling directions
-  const mid = Math.ceil(filteredVehicles.length / 2);
-  const row1 = filteredVehicles.slice(0, mid);
-  const row2 = filteredVehicles.slice(mid);
-
-  // Fallback if filtered list is small
-  const displayRow1 = row1.length > 0 ? row1 : SHOWCASE_VEHICLES.slice(0, 18);
-  const displayRow2 = row2.length > 0 ? row2 : SHOWCASE_VEHICLES.slice(18, 36);
-
-  // Duplicate for seamless infinite loop
-  const loopRow1 = [...displayRow1, ...displayRow1];
-  const loopRow2 = [...displayRow2, ...displayRow2];
+    // Duplicate for seamless infinite marquee loop
+    return {
+      loopRow1: [...row1, ...row1],
+      loopRow2: [...row2, ...row2],
+    };
+  }, []);
 
   const renderCard = (vehicle: VehicleShowcaseCard, keyPrefix: string) => (
     <div key={`${keyPrefix}-${vehicle.id}`} className="marquee-vehicle-card">
@@ -66,7 +54,6 @@ export function VehicleMarquee() {
               className="brand-mini-icon"
               loading="lazy"
               onError={(e) => {
-                // If brand icon fails to load, hide image
                 e.currentTarget.style.display = "none";
               }}
             />
@@ -111,20 +98,6 @@ export function VehicleMarquee() {
 
   return (
     <div className="vehicle-infinite-section-wrapper">
-      {/* Category filter pills */}
-      <div className="category-filter-bar">
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            className={`filter-pill-btn ${selectedCategory === cat.id ? "active" : ""}`}
-            onClick={() => setSelectedCategory(cat.id)}
-          >
-            {cat.label}
-          </button>
-        ))}
-      </div>
-
       {/* Infinite Marquee Viewport with Edge Fade Masks */}
       <div className="marquee-viewport-container">
         {/* Left & Right Edge Fades */}

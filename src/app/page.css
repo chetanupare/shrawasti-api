@@ -888,42 +888,6 @@ h1, h2, h3, h4, .brand-name {
   width: 100%;
 }
 
-/* Category Filter Bar */
-.category-filter-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 2.5rem;
-  flex-wrap: wrap;
-  padding: 0 1.5rem;
-}
-
-.filter-pill-btn {
-  padding: 0.45rem 1rem;
-  border-radius: 9999px;
-  background: var(--shra-bg);
-  border: 1px solid var(--shra-border);
-  color: var(--shra-text-secondary);
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.filter-pill-btn:hover {
-  background: var(--shra-surface-alt);
-  color: var(--shra-primary-dark);
-  border-color: var(--shra-border-strong);
-}
-
-.filter-pill-btn.active {
-  background: var(--shra-primary);
-  color: #FFFFFF;
-  border-color: var(--shra-primary);
-  box-shadow: 0 4px 12px rgba(26, 107, 60, 0.25);
-}
-
 /* Marquee Viewport with Edge Fade Masks */
 .marquee-viewport-container {
   position: relative;
