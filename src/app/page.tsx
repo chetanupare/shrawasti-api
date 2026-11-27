@@ -547,7 +547,7 @@ export default function HomePage() {
           <ul className="nav-links" id="navLinks">
             <li><a href="#hero">App Showcase</a></li>
             <li><a href="#vehicles">Vehicles</a></li>
-            <li><a href="#services">Wash Packages</a></li>
+            <li><a href="#services">Packages</a></li>
             <li><a href="#addons">Add-ons</a></li>
             <li><a href="#how-it-works">How It Works</a></li>
             <li><a href="#membership">Club</a></li>
