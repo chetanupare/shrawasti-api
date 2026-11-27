@@ -622,6 +622,80 @@ export default function HomePage() {
               </a>
             </div>
 
+            {/* App Store & Play Store Download Badges */}
+            <div className="hero-store-downloads">
+              <div className="hero-store-label-row">
+                <span className="hero-store-label">Download App</span>
+                <span className="hero-store-tag">iOS & Android</span>
+              </div>
+              <div className="hero-store-badges">
+                {/* Google Play Store Badge */}
+                <a
+                  href="https://play.google.com/store/apps/details?id=com.shrawasti.carcare"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="store-badge-btn store-badge-play"
+                  aria-label="Download on Google Play Store"
+                >
+                  <svg
+                    className="store-badge-icon"
+                    viewBox="0 0 24 24"
+                    width="24"
+                    height="24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M3.609 1.814C3.262 2.184 3 2.76 3 3.535v16.93c0 .775.262 1.351.609 1.721l.09.085 9.537-9.537v-.223L3.7 1.728l-.091.086z"
+                      fill="#00D2FF"
+                    />
+                    <path
+                      d="M16.402 15.903l-3.166-3.169v-.223l3.167-3.168.071.04 3.754 2.133c1.072.609 1.072 1.605 0 2.214l-3.754 2.133-.072.04z"
+                      fill="#FFCE00"
+                    />
+                    <path
+                      d="M16.474 15.863L13.236 12.6 3.609 22.269c.356.377.954.422 1.637.034l11.228-6.44"
+                      fill="#F44336"
+                    />
+                    <path
+                      d="M16.474 8.737L5.246 2.357C4.563 1.969 3.965 2.014 3.609 2.39L13.236 12.06l3.238-3.323z"
+                      fill="#00E676"
+                    />
+                  </svg>
+                  <div className="store-badge-text">
+                    <span className="store-badge-sub">GET IT ON</span>
+                    <span className="store-badge-brand">Google Play</span>
+                  </div>
+                </a>
+
+                {/* Apple App Store Badge */}
+                <a
+                  href="https://apps.apple.com/app/shrawasti-car-care/id6738912345"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="store-badge-btn store-badge-apple"
+                  aria-label="Download on the App Store"
+                >
+                  <svg
+                    className="store-badge-icon"
+                    viewBox="0 0 24 24"
+                    width="24"
+                    height="24"
+                    fill="currentColor"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                  >
+                    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.63-.76 1.05-1.81.93-2.87-.9.04-2 .6-2.63 1.36-.57.65-1.07 1.72-.94 2.76 1.01.08 2.01-.49 2.64-1.25z" />
+                  </svg>
+                  <div className="store-badge-text">
+                    <span className="store-badge-sub">Download on the</span>
+                    <span className="store-badge-brand">App Store</span>
+                  </div>
+                </a>
+              </div>
+            </div>
+
             {/* Trust Badges Bar */}
             <div className="hero-trust-row">
               <div className="trust-item">

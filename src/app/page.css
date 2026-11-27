@@ -386,7 +386,7 @@ h1, h2, h3, h4, .brand-name {
   align-items: center;
   gap: 1.25rem;
   flex-wrap: wrap;
-  margin-bottom: 2.25rem;
+  margin-bottom: 1.35rem;
 }
 
 .hero-primary-btn {
@@ -466,6 +466,121 @@ h1, h2, h3, h4, .brand-name {
 .hero-secondary-btn:hover {
   background: var(--shra-surface-alt);
   color: var(--shra-primary);
+}
+
+/* Hero App Store & Play Store Download Badges */
+.hero-store-downloads {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 2rem;
+}
+
+.hero-store-label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.hero-store-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--shra-text-muted);
+}
+
+.hero-store-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #059669;
+  letter-spacing: 0.02em;
+}
+
+.hero-store-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.store-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.58rem 1.15rem;
+  background: #0B0F19;
+  color: #FFFFFF;
+  text-decoration: none;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+.store-badge-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+}
+
+.store-badge-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(16, 185, 129, 0.5);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), 0 0 16px rgba(16, 185, 129, 0.2);
+  background: #111827;
+  color: #FFFFFF;
+}
+
+.store-badge-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+
+.store-badge-btn:hover .store-badge-icon {
+  transform: scale(1.08);
+}
+
+.store-badge-apple .store-badge-icon {
+  color: #FFFFFF;
+}
+
+.store-badge-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.store-badge-sub {
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #94A3B8;
+  text-transform: uppercase;
+}
+
+.store-badge-brand {
+  font-family: "Outfit", "Inter", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: -0.01em;
 }
 
 .hero-trust-row {
@@ -2015,8 +2130,12 @@ h1, h2, h3, h4, .brand-name {
   }
 
   .hero-cta-group,
-  .hero-trust-row {
+  .hero-trust-row,
+  .hero-store-downloads,
+  .hero-store-label-row,
+  .hero-store-badges {
     justify-content: center;
+    align-items: center;
   }
 
   .footer-container {
@@ -2068,5 +2187,25 @@ h1, h2, h3, h4, .brand-name {
 
   .footer-container {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-store-badges {
+    width: 100%;
+    flex-direction: row;
+    justify-content: center;
+  }
+  .store-badge-btn {
+    flex: 1;
+    min-width: 135px;
+    padding: 0.5rem 0.7rem;
+    gap: 0.5rem;
+  }
+  .store-badge-brand {
+    font-size: 0.86rem;
+  }
+  .store-badge-sub {
+    font-size: 0.52rem;
   }
 }
