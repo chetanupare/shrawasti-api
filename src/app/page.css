@@ -507,36 +507,7 @@ h1, h2, h3, h4, .brand-name {
 /* Hero App Store & Play Store Download Badges */
 .hero-store-downloads {
   display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  margin-bottom: 2rem;
-}
-
-.hero-store-label-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.hero-store-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--shra-text-muted);
-}
-
-.hero-store-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.15rem 0.55rem;
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #059669;
-  letter-spacing: 0.02em;
+  margin-top: 0.25rem;
 }
 
 .hero-store-badges {
@@ -617,22 +588,6 @@ h1, h2, h3, h4, .brand-name {
   font-weight: 700;
   color: #FFFFFF;
   letter-spacing: -0.01em;
-}
-
-.hero-trust-row {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  flex-wrap: wrap;
-}
-
-.trust-item {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--shra-text-secondary);
 }
 
 /* =========================================================================
@@ -2143,9 +2098,7 @@ h1, h2, h3, h4, .brand-name {
   }
 
   .hero-cta-group,
-  .hero-trust-row,
   .hero-store-downloads,
-  .hero-store-label-row,
   .hero-store-badges {
     justify-content: center;
     align-items: center;
@@ -2473,13 +2426,6 @@ h1, h2, h3, h4, .brand-name {
     font-size: 0.5rem;
   }
 
-  .hero-trust-row {
-    gap: 0.5rem 0.85rem;
-  }
-
-  .trust-item {
-    font-size: 0.76rem;
-  }
 
   /* Phone Mockup Small Screen Fitting */
   .phone-chassis {

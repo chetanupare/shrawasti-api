@@ -628,10 +628,6 @@ export default function HomePage() {
 
             {/* App Store & Play Store Download Badges */}
             <div className="hero-store-downloads">
-              <div className="hero-store-label-row">
-                <span className="hero-store-label">Download App</span>
-                <span className="hero-store-tag">iOS & Android</span>
-              </div>
               <div className="hero-store-badges">
                 {/* Google Play Store Badge */}
                 <a
@@ -697,22 +693,6 @@ export default function HomePage() {
                     <span className="store-badge-brand">App Store</span>
                   </div>
                 </a>
-              </div>
-            </div>
-
-            {/* Trust Badges Bar */}
-            <div className="hero-trust-row">
-              <div className="trust-item">
-                <span className="trust-icon">🌱</span>
-                <span>Eco-Friendly Foam Tech</span>
-              </div>
-              <div className="trust-item">
-                <span className="trust-icon">🛡️</span>
-                <span>100% Satisfaction Guarantee</span>
-              </div>
-              <div className="trust-item">
-                <span className="trust-icon">⏱️</span>
-                <span>30-45 Min Arrival Window</span>
               </div>
             </div>
           </div>
