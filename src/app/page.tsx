@@ -711,8 +711,8 @@ export default function HomePage() {
             <span className="section-eyebrow">COMPREHENSIVE FLEET SUPPORT • 300+ MODELS</span>
             <h2>Tailored For Every Ride You Own</h2>
             <p>
-              From daily commuter scooters to luxury 7-seaters and supercars. Real model photos
-              and transparent plan pricing synced with our Supabase catalog.
+              From daily commuter scooters to luxury 7-seaters and supercars. High-definition
+              model showcase backed by our multi-brand doorstep detailing network.
             </p>
           </div>
         </div>

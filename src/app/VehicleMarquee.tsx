@@ -76,21 +76,10 @@ export function VehicleMarquee() {
         />
       </div>
 
-      {/* Car Model & Pricing Details from Supabase */}
+      {/* Car Model Details */}
       <div className="car-details-box">
         <div className="car-title-row">
           <h4 className="car-model-name">{vehicle.brand} {vehicle.model}</h4>
-          <span className="car-starting-price">{vehicle.startingPrice}</span>
-        </div>
-
-        {/* Pricing Tiers breakdown pill */}
-        <div className="pricing-plans-strip">
-          {vehicle.plans.map((p, idx) => (
-            <div key={idx} className="plan-chip">
-              <span className="plan-chip-name">{p.name}</span>
-              <strong className="plan-chip-price">{p.price}</strong>
-            </div>
-          ))}
         </div>
       </div>
     </div>

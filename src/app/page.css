@@ -970,13 +970,13 @@ h1, h2, h3, h4, .brand-name {
 
 /* Vehicle Marquee Card - COMPACT WOW TYPE */
 .marquee-vehicle-card {
-  width: 250px;
-  min-width: 250px;
-  height: 250px;
+  width: 240px;
+  min-width: 240px;
+  height: 195px;
   background: #FFFFFF;
   border-radius: 16px;
   border: 1px solid rgba(26, 107, 60, 0.14);
-  padding: 0.9rem;
+  padding: 0.85rem;
   box-shadow: 0 6px 20px -6px rgba(15, 29, 21, 0.08);
   position: relative;
   overflow: hidden;
@@ -1065,17 +1065,17 @@ h1, h2, h3, h4, .brand-name {
 
 /* Car Model Image Viewport */
 .car-photo-viewport {
-  height: 95px;
+  height: 100px;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   z-index: 2;
-  margin: 0.25rem 0;
+  margin: 0.15rem 0;
 }
 
 .car-model-photo {
-  max-height: 85px;
+  max-height: 90px;
   max-width: 95%;
   object-fit: contain;
   filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.14));
@@ -1086,66 +1086,26 @@ h1, h2, h3, h4, .brand-name {
   transform: scale(1.08) translateY(-3px);
 }
 
-/* Car Details & Pricing from Supabase */
+/* Car Details */
 .car-details-box {
   position: relative;
   z-index: 3;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
 }
 
 .car-title-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.35rem;
 }
 
 .car-model-name {
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--shra-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 150px;
-}
-
-.car-starting-price {
-  font-size: 0.82rem;
-  font-weight: 800;
-  color: var(--shra-primary-dark);
-}
-
-/* Pricing Plans Strip */
-.pricing-plans-strip {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.25rem;
-  background: rgba(26, 107, 60, 0.04);
-  border: 1px solid rgba(26, 107, 60, 0.09);
-  padding: 0.3rem 0.4rem;
-  border-radius: 8px;
-  text-align: center;
-}
-
-.plan-chip {
-  display: flex;
-  flex-direction: column;
-}
-
-.plan-chip-name {
-  font-size: 0.62rem;
-  color: var(--shra-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.plan-chip-price {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--shra-text-primary);
+  width: 100%;
 }
 
 .marquee-footer-info {
