@@ -267,6 +267,70 @@ h1, h2, h3, h4, .brand-name {
   overflow: hidden;
 }
 
+/* Ambient Floating Aurora Mesh */
+.hero-aurora-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.aurora-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  will-change: transform, opacity;
+}
+
+.aurora-orb-1 {
+  width: 540px;
+  height: 540px;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(26, 107, 60, 0.08) 60%, transparent 80%);
+  top: -100px;
+  left: 5%;
+  animation: orb-drift-1 18s ease-in-out infinite alternate;
+}
+
+.aurora-orb-2 {
+  width: 620px;
+  height: 620px;
+  background: radial-gradient(circle, rgba(5, 150, 105, 0.2) 0%, rgba(6, 182, 212, 0.08) 55%, transparent 75%);
+  top: 10%;
+  right: -5%;
+  animation: orb-drift-2 22s ease-in-out infinite alternate;
+}
+
+.aurora-orb-3 {
+  width: 460px;
+  height: 460px;
+  background: radial-gradient(circle, rgba(110, 231, 183, 0.16) 0%, rgba(16, 185, 129, 0.05) 50%, transparent 70%);
+  bottom: -60px;
+  left: 30%;
+  animation: orb-drift-3 15s ease-in-out infinite alternate;
+}
+
+@keyframes orb-drift-1 {
+  0% { transform: translate(0px, 0px) scale(1); }
+  50% { transform: translate(60px, 40px) scale(1.1); }
+  100% { transform: translate(-30px, 70px) scale(0.95); }
+}
+
+@keyframes orb-drift-2 {
+  0% { transform: translate(0px, 0px) scale(1); }
+  50% { transform: translate(-80px, 50px) scale(1.15); }
+  100% { transform: translate(40px, -40px) scale(0.9); }
+}
+
+@keyframes orb-drift-3 {
+  0% { transform: translate(0px, 0px) scale(1); }
+  50% { transform: translate(40px, -60px) scale(1.2); }
+  100% { transform: translate(-50px, -20px) scale(0.9); }
+}
+
 .hero-ambient-glow {
   position: absolute;
   top: -150px;
@@ -296,9 +360,17 @@ h1, h2, h3, h4, .brand-name {
 }
 
 .hero-gradient-text {
-  background: linear-gradient(135deg, #1A6B3C 0%, #059669 100%);
+  background: linear-gradient(135deg, #10B981 0%, #34D399 25%, #6EE7B7 50%, #10B981 75%, #059669 100%);
+  background-size: 200% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  animation: gradient-shimmer 6s linear infinite;
+}
+
+@keyframes gradient-shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .hero-description {
@@ -318,23 +390,52 @@ h1, h2, h3, h4, .brand-name {
 }
 
 .hero-primary-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.9rem 1.75rem;
+  padding: 0.95rem 1.85rem;
   background: linear-gradient(135deg, #1A6B3C 0%, #059669 100%);
   color: #FFFFFF;
   font-weight: 700;
   font-size: 1rem;
   text-decoration: none;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(26, 107, 60, 0.35);
-  transition: all 0.25s ease;
+  border-radius: 14px;
+  box-shadow: 0 8px 25px rgba(26, 107, 60, 0.4), 0 0 0 1px rgba(110, 231, 183, 0.25) inset;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hero-primary-btn::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 40%;
+  height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: rotate(25deg);
+  animation: btn-shine-sweep 4.5s ease-in-out infinite;
+}
+
+@keyframes btn-shine-sweep {
+  0%, 65% { transform: translateX(-100%) rotate(25deg); }
+  85%, 100% { transform: translateX(450%) rotate(25deg); }
 }
 
 .hero-primary-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 30px rgba(26, 107, 60, 0.5);
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 14px 35px rgba(26, 107, 60, 0.55), 0 0 20px rgba(16, 185, 129, 0.4);
+}
+
+.btn-lightning {
+  display: inline-block;
+  animation: lightning-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes lightning-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0px #F59E0B); }
+  50% { transform: scale(1.25) rotate(-6deg); filter: drop-shadow(0 0 8px #FBBF24); }
 }
 
 .btn-domain {
@@ -400,22 +501,75 @@ h1, h2, h3, h4, .brand-name {
   width: 100%;
 }
 
+/* 3D Perspective Tilt Container */
+.phone-tilt-perspective-box {
+  position: relative;
+  perspective: 1200px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+  width: 100%;
+}
+
+/* Ambient Emerald Underglow Aura */
+.phone-ambient-aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 360px;
+  height: 600px;
+  background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.35) 0%, rgba(5, 150, 105, 0.18) 45%, transparent 70%);
+  border-radius: 50%;
+  filter: blur(52px);
+  pointer-events: none;
+  z-index: 0;
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: aura-breathe 5s ease-in-out infinite alternate;
+}
+
+.phone-ambient-aura.aura-hovered {
+  width: 420px;
+  height: 660px;
+  background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.5) 0%, rgba(5, 150, 105, 0.28) 45%, transparent 70%);
+  filter: blur(60px);
+}
+
+@keyframes aura-breathe {
+  0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.7; }
+  100% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
+}
+
+/* Floating Idle Physics */
+.phone-floating-idle {
+  animation: phone-float 6s ease-in-out infinite alternate;
+}
+
+@keyframes phone-float {
+  0% { transform: translateY(0px) rotate(-0.4deg); }
+  50% { transform: translateY(-12px) rotate(0.6deg); }
+  100% { transform: translateY(0px) rotate(-0.4deg); }
+}
+
 /* Smartphone Hardware Frame */
 .phone-shell-wrapper {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  z-index: 2;
+  will-change: transform;
 }
 
 .phone-chassis {
   position: relative;
   width: 340px;
   height: 680px;
-  background: #1C2420;
+  background: linear-gradient(145deg, #243029 0%, #151D19 50%, #0F1612 100%);
   border-radius: 48px;
   padding: 10px;
-  box-shadow: var(--shra-shadow-phone);
+  box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
   border: 3px solid #334038;
 }
 
@@ -968,21 +1122,28 @@ h1, h2, h3, h4, .brand-name {
 
 .service-card.featured {
   border: 2px solid var(--shra-primary);
-  box-shadow: 0 16px 36px -8px rgba(26, 107, 60, 0.2);
+  box-shadow: 0 16px 36px -8px rgba(26, 107, 60, 0.25);
 }
 
 .featured-badge {
   position: absolute;
   top: 14px;
   right: 14px;
-  background: var(--shra-primary);
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
   color: #FFFFFF;
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.06em;
-  padding: 0.3rem 0.75rem;
+  padding: 0.35rem 0.85rem;
   border-radius: 9999px;
   z-index: 5;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+  animation: featured-glow 2.5s ease-in-out infinite alternate;
+}
+
+@keyframes featured-glow {
+  0% { box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3); }
+  100% { box-shadow: 0 4px 18px rgba(16, 185, 129, 0.65); transform: translateY(-1px); }
 }
 
 .service-img-wrapper {
@@ -1232,11 +1393,23 @@ h1, h2, h3, h4, .brand-name {
 
 .step-card {
   background: #FFFFFF;
-  padding: 2rem 1.5rem;
-  border-radius: 18px;
+  padding: 2.25rem 1.75rem;
+  border-radius: 20px;
   border: 1px solid var(--shra-border);
   box-shadow: var(--shra-shadow-sm);
   position: relative;
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.step-card:hover {
+  transform: translateY(-8px);
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 20px 40px -10px rgba(26, 107, 60, 0.16);
+}
+
+.step-card:hover .step-icon {
+  transform: scale(1.15) rotate(5deg);
 }
 
 .step-number {
@@ -1251,8 +1424,10 @@ h1, h2, h3, h4, .brand-name {
 }
 
 .step-icon {
-  font-size: 2rem;
-  margin-bottom: 1rem;
+  font-size: 2.2rem;
+  margin-bottom: 1.25rem;
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .step-card h3 {
@@ -1343,8 +1518,18 @@ h1, h2, h3, h4, .brand-name {
 
 .membership-card.highlighted {
   background: #FFFFFF;
-  border: 2px solid var(--shra-primary);
-  box-shadow: 0 16px 40px -10px rgba(26, 107, 60, 0.25);
+  border: 2px solid transparent;
+  background-image: linear-gradient(#FFFFFF, #FFFFFF),
+                    linear-gradient(135deg, #10B981 0%, #059669 35%, #F59E0B 70%, #10B981 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: 0 20px 50px -10px rgba(16, 185, 129, 0.25);
+  animation: card-aurora-glow 5s ease-in-out infinite alternate;
+}
+
+@keyframes card-aurora-glow {
+  0% { box-shadow: 0 16px 40px -10px rgba(26, 107, 60, 0.2); }
+  100% { box-shadow: 0 24px 60px -8px rgba(16, 185, 129, 0.35); }
 }
 
 .member-popular-tag {
@@ -1352,13 +1537,20 @@ h1, h2, h3, h4, .brand-name {
   top: -12px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--shra-primary);
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
   color: #FFFFFF;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.08em;
-  padding: 0.3rem 0.9rem;
+  padding: 0.35rem 1rem;
   border-radius: 9999px;
+  box-shadow: 0 4px 15px rgba(16, 185, 129, 0.45);
+  animation: tag-pulse 2.5s ease-in-out infinite alternate;
+}
+
+@keyframes tag-pulse {
+  0% { transform: translateX(-50%) scale(1); }
+  100% { transform: translateX(-50%) scale(1.05); }
 }
 
 .member-header {
@@ -1620,12 +1812,22 @@ h1, h2, h3, h4, .brand-name {
 }
 
 .cta-banner-inner {
-  background: linear-gradient(135deg, #1A6B3C 0%, #065F46 100%);
+  background: linear-gradient(135deg, #1A6B3C 0%, #065F46 40%, #047857 70%, #1A6B3C 100%);
+  background-size: 300% 300%;
+  animation: cta-aurora 8s ease-in-out infinite alternate;
   border-radius: 28px;
   padding: 4rem 3rem;
   text-align: center;
   color: #FFFFFF;
-  box-shadow: 0 20px 50px rgba(26, 107, 60, 0.25);
+  box-shadow: 0 20px 50px rgba(26, 107, 60, 0.35);
+  position: relative;
+  overflow: hidden;
+}
+
+@keyframes cta-aurora {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .cta-banner-content h2 {
@@ -1661,8 +1863,13 @@ h1, h2, h3, h4, .brand-name {
   font-size: 1.05rem;
   text-decoration: none;
   border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-  transition: all 0.2s ease;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cta-main-btn:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35), 0 0 25px rgba(255, 255, 255, 0.4);
 }
 
 .cta-main-btn:hover {

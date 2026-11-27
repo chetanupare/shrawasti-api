@@ -9,6 +9,7 @@ import { MobileNavButton } from "./MobileNavButton";
 import { AppPhoneMockup } from "./AppPhoneMockup";
 import { VehicleMarquee } from "./VehicleMarquee";
 import { FaqAccordion } from "./FaqAccordion";
+import { HeroAurora } from "./HeroAurora";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.shrawasticare.com"),
@@ -586,6 +587,7 @@ export default function HomePage() {
 
       {/* Hero Section */}
       <section className="hero-section" id="hero">
+        <HeroAurora />
         <div className="hero-ambient-glow" />
         <div className="container hero-container">
           {/* Left Column: Hero Copy */}
