@@ -115,12 +115,12 @@ export function AppPhoneMockup() {
                   {isIframeLoading && (
                     <div className="iframe-loading-spinner">
                       <div className="spinner-ring" />
-                      <span className="spinner-text">Connecting to Live Web App...</span>
+                      <span className="spinner-text">Connecting to Live App...</span>
                     </div>
                   )}
                   <iframe
                     src="https://app.shrawasticare.com/"
-                    title="Shrawasti Live PWA App"
+                    title="Shrawasti Live App"
                     className="phone-live-iframe"
                     allow="geolocation; camera"
                     onLoad={() => setIsIframeLoading(false)}

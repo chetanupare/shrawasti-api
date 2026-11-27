@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.shrawasticare.com"),
   title: "Shrawasti Care - #1 Doorstep Car & Bike Wash, Detailing & Mechanics",
   description:
-    "India's premier doorstep car wash and bike detailing service. Book showroom-grade eco foam washing, deep interior steam sanitization, and certified garage mechanics at your home in under 30 minutes via app.shrawasticare.com.",
+    "India's premier doorstep car wash and bike detailing service. Book showroom-grade eco foam washing, deep interior steam sanitization, and certified garage mechanics at your home in under 30 minutes via our app.",
   keywords: [
     "doorstep car wash",
     "car wash at home",
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
         url: "/stitch_home.png",
         width: 1200,
         height: 630,
-        alt: "Shrawasti Doorstep Car and Bike Detailing PWA App",
+        alt: "Shrawasti Doorstep Car and Bike Detailing App",
       },
     ],
   },
@@ -469,7 +469,7 @@ const JSON_LD = {
           name: "How does the Shrawasti doorstep car wash and bike cleaning service work?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Booking is effortless: open our web app (app.shrawasticare.com), select your vehicle category and model, pick your desired detailing package or custom add-ons, and choose your preferred arrival window. A certified, background-verified technician equipped with professional tools, high-pressure foam cannons, and specialized steam extractors will arrive right at your doorstep on time.",
+            text: "Booking is effortless: open our app, select your vehicle category and model, pick your desired detailing package or custom add-ons, and choose your preferred arrival window. A certified, background-verified technician equipped with professional tools, high-pressure foam cannons, and specialized steam extractors will arrive right at your doorstep on time.",
           },
         },
         {
@@ -575,7 +575,7 @@ export default function HomePage() {
               className="nav-cta-pwa"
             >
               <span className="pwa-dot" />
-              <span>Launch PWA</span>
+              <span>Launch App</span>
               <span className="nav-arrow">↗</span>
             </a>
           </div>
@@ -612,8 +612,8 @@ export default function HomePage() {
                 className="hero-primary-btn"
               >
                 <span className="btn-lightning">⚡</span>
-                <span className="btn-label">Launch PWA App</span>
-                <span className="btn-domain">app.shrawasticare.com ↗</span>
+                <span className="btn-label">Launch App</span>
+                <span className="btn-domain">↗</span>
               </a>
 
               <a href="#services" className="hero-secondary-btn">
@@ -735,7 +735,7 @@ export default function HomePage() {
           <div className="section-header">
             <span className="section-eyebrow">CUSTOMIZE YOUR SERVICE</span>
             <h2>Specialized Doorstep Add-ons</h2>
-            <p>Targeted treatments you can add to any wash package with a single tap in the PWA.</p>
+            <p>Targeted treatments you can add to any wash package with a single tap in the app.</p>
           </div>
 
           <div className="addons-grid">
@@ -763,21 +763,21 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* How it Works / The PWA Journey */}
+      {/* How it Works / The App Journey */}
       <section className="how-it-works-section" id="how-it-works">
         <div className="container">
           <div className="section-header">
             <span className="section-eyebrow">FAST & FRICTIONLESS</span>
-            <h2>How Shrawasti PWA Works</h2>
-            <p>No 200MB app store download required. Opens instantly in your browser on any phone.</p>
+            <h2>How Shrawasti App Works</h2>
+            <p>Instant booking in under 60 seconds. Opens effortlessly on any phone.</p>
           </div>
 
           <div className="steps-grid">
             <div className="step-card">
               <div className="step-number">01</div>
               <div className="step-icon">📱</div>
-              <h3>Open app.shrawasticare.com</h3>
-              <p>Load our high-speed Progressive Web App on Chrome, Safari, or Brave. Add it to your home screen with one tap.</p>
+              <h3>Open The App</h3>
+              <p>Load our high-speed app on any device. Start booking with a single tap.</p>
             </div>
 
             <div className="step-card">
@@ -813,7 +813,7 @@ export default function HomePage() {
               rel="noopener noreferrer"
               className="how-cta-btn"
             >
-              <span>Launch App (app.shrawasticare.com)</span>
+              <span>Launch App</span>
               <span>↗</span>
             </a>
           </div>
@@ -923,7 +923,7 @@ export default function HomePage() {
             <div className="cta-banner-content">
               <h2>Your Car Deserves a Showroom Clean Today</h2>
               <p>
-                Open our web app now, select your vehicle, and get a trained technician
+                Open our app now, select your vehicle, and get a trained technician
                 at your doorstep in under an hour.
               </p>
               <div className="cta-btn-group">
@@ -934,7 +934,7 @@ export default function HomePage() {
                   className="cta-main-btn"
                 >
                   <span className="bolt">⚡</span>
-                  <span>Open app.shrawasticare.com</span>
+                  <span>Open App</span>
                   <span>↗</span>
                 </a>
                 <a
@@ -970,14 +970,14 @@ export default function HomePage() {
             </p>
             <div className="footer-pwa-badge">
               <span className="pwa-indicator" />
-              <span>PWA Active at <strong>app.shrawasticare.com</strong></span>
+              <span>Book Instantly on our <strong>App</strong></span>
             </div>
           </div>
 
           <div className="footer-links-col">
             <h4>Quick Links</h4>
             <ul>
-              <li><a href="https://app.shrawasticare.com/" target="_blank" rel="noopener noreferrer">Launch Web App</a></li>
+              <li><a href="https://app.shrawasticare.com/" target="_blank" rel="noopener noreferrer">Launch App</a></li>
               <li><a href="#vehicles">Vehicle Rates</a></li>
               <li><a href="#services">Wash Packages</a></li>
               <li><a href="#addons">Add-on Treatments</a></li>

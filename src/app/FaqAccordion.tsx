@@ -13,7 +13,7 @@ export const FAQS_DATA: FaqItem[] = [
     id: "faq-1",
     question: "How does the Shrawasti doorstep car wash and bike cleaning service work?",
     answer:
-      "Booking is effortless: open our web app (app.shrawasticare.com), select your vehicle category and model, pick your desired detailing package or custom add-ons, and choose your preferred arrival window. A certified, background-verified technician equipped with professional tools, high-pressure foam cannons, and specialized steam extractors will arrive right at your doorstep on time.",
+      "Booking is effortless: open our app, select your vehicle category and model, pick your desired detailing package or custom add-ons, and choose your preferred arrival window. A certified, background-verified technician equipped with professional tools, high-pressure foam cannons, and specialized steam extractors will arrive right at your doorstep on time.",
   },
   {
     id: "faq-2",
