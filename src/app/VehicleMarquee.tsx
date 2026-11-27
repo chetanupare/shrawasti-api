@@ -105,17 +105,6 @@ export function VehicleMarquee() {
             </div>
           ))}
         </div>
-
-        {/* CTA link to PWA */}
-        <a
-          href="https://app.shrawasticare.com/booking/vehicle"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="car-select-btn"
-        >
-          <span>Select in App</span>
-          <span className="arrow-icon">↗</span>
-        </a>
       </div>
     </div>
   );
