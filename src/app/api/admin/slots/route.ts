@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
+import { requireAdminResponse } from "@/lib/adminGuard";
 import { supabaseAdmin } from "@/lib/supabase";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const denied = await requireAdminResponse(request);
+    if (denied) return denied;
     const { data, error } = await supabaseAdmin.from("booking_slots").select("*").order("id", { ascending: true });
 
     if (error) {
@@ -12,7 +15,7 @@ export async function GET() {
     const slots = (data || []).map((s: any) => ({
       id: s.id,
       slotTime: s.slot_time || s.slotTime,
-      maxCapacity: s.max_capacity || s.maxCapacity || 10,
+      maxCapacity: s.max_capacity || s.maxCapacity || 2,
       isActive: s.is_active ?? true,
     }));
 
@@ -24,6 +27,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const denied = await requireAdminResponse(request);
+    if (denied) return denied;
     const body = await request.json();
     const { slotTime, maxCapacity, isActive } = body;
 
@@ -33,7 +38,7 @@ export async function POST(request: Request) {
 
     const newSlot = {
       slot_time: slotTime,
-      max_capacity: maxCapacity ? parseInt(maxCapacity) : 10,
+      max_capacity: maxCapacity ? parseInt(maxCapacity) : 2,
       is_active: isActive ?? true,
     };
 
@@ -55,6 +60,8 @@ export async function POST(request: Request) {
 
 export async function PUT(request: Request) {
   try {
+    const denied = await requireAdminResponse(request);
+    if (denied) return denied;
     const body = await request.json();
     const { id, slotTime, maxCapacity, isActive } = body;
 
@@ -64,7 +71,7 @@ export async function PUT(request: Request) {
 
     const updates: any = {};
     if (slotTime !== undefined) updates.slot_time = slotTime;
-    if (maxCapacity !== undefined) updates.max_capacity = parseInt(maxCapacity);
+    if (maxCapacity !== undefined) updates.max_capacity = parseInt(maxCapacity) || 2;
     if (isActive !== undefined) updates.is_active = isActive;
 
     const { data, error } = await supabaseAdmin
@@ -86,6 +93,8 @@ export async function PUT(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const denied = await requireAdminResponse(request);
+    if (denied) return denied;
     const { searchParams } = new URL(request.url);
     let id = searchParams.get("id");
     if (!id) {

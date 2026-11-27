@@ -1,28 +1,20 @@
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { evaluateSchedule } from "@/lib/slotGate";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const { data, error } = await supabase.from("booking_slots").select("*").eq("is_active", true).order("id", { ascending: true });
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    const seen = new Set<string>();
-    const slots = (data || []).flatMap((s: any) => {
-      const slotTime = String(s.slot_time || s.slotTime || '').trim();
-      const key = slotTime.toLowerCase().replace(/\s+/g, ' ');
-      if (!key || seen.has(key)) return [];
-      seen.add(key);
-      return [{
-        id: s.id,
-        slotTime,
-        maxCapacity: s.max_capacity || s.maxCapacity || 10,
-      }];
+    const date = new URL(request.url).searchParams.get("date") || "";
+    const { slots } = await evaluateSchedule(date);
+    return NextResponse.json({
+      slots: slots.map((slot) => ({
+        id: slot.id,
+        slotTime: slot.slotTime,
+        maxCapacity: slot.maxCapacity,
+        booked: slot.booked,
+        remaining: slot.remaining,
+        isAvailable: slot.isAvailable,
+      })),
     });
-
-    return NextResponse.json({ slots });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

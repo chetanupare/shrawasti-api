@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
+import { requireAdminResponse } from "@/lib/adminGuard";
 import { supabaseAdmin } from "@/lib/supabase";
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
+    if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
+      return NextResponse.json({ error: "Seed is disabled in production." }, { status: 403 });
+    }
+    const denied = await requireAdminResponse(request);
+    if (denied) return denied;
     const results: any = {};
 
     // 1. Seed Services (2W Bike & 4W Car Catalogs)
@@ -20,11 +26,11 @@ export async function POST() {
 
     // 2. Seed Time Slots
     const initialSlots = [
-      { slot_time: "09:00 AM - 11:00 AM", max_capacity: 10, is_active: true },
-      { slot_time: "11:00 AM - 01:00 PM", max_capacity: 10, is_active: true },
-      { slot_time: "01:00 PM - 03:00 PM", max_capacity: 10, is_active: true },
-      { slot_time: "03:00 PM - 05:00 PM", max_capacity: 10, is_active: true },
-      { slot_time: "05:00 PM - 07:00 PM", max_capacity: 10, is_active: true },
+      { slot_time: "09:00 AM - 11:00 AM", max_capacity: 2, is_active: true },
+      { slot_time: "11:00 AM - 01:00 PM", max_capacity: 2, is_active: true },
+      { slot_time: "01:00 PM - 03:00 PM", max_capacity: 2, is_active: true },
+      { slot_time: "03:00 PM - 05:00 PM", max_capacity: 2, is_active: true },
+      { slot_time: "05:00 PM - 07:00 PM", max_capacity: 2, is_active: true },
     ];
     const { data: slots, error: slErr } = await supabaseAdmin.from("booking_slots").upsert(initialSlots, { onConflict: "slot_time" }).select();
     results.slots = slErr ? slErr.message : slots?.length;
