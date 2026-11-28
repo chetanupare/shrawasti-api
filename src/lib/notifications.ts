@@ -177,7 +177,15 @@ export async function sendWebPushNotification({
       data: fields,
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
+      sound: '/sounds/urgent-alert.wav',
+      urgency: 'high',
+      timestamp: Date.now(),
     });
+
+    const pushOptions: webPush.RequestOptions = {
+      TTL: 86400, // 24 hours
+      urgency: 'high', // RFC 8030: Ensures immediate delivery by FCM/APNs even when screen is locked or app is closed
+    };
 
     let sent = 0;
     let failed = 0;
@@ -191,7 +199,7 @@ export async function sendWebPushNotification({
       };
 
       try {
-        await webPush.sendNotification(pushSubscription, payload);
+        await webPush.sendNotification(pushSubscription, payload, pushOptions);
         sent += 1;
       } catch (err: any) {
         failed += 1;
