@@ -24,6 +24,20 @@ export async function scheduleAutoAssign(bookingId: string) {
   setTimeout(runner, 2000);
 }
 
+async function isAutoAcceptEnabled(): Promise<boolean> {
+  try {
+    const { data } = await supabaseAdmin
+      .from("app_settings")
+      .select("value")
+      .eq("key", "auto_accept_enabled")
+      .maybeSingle();
+    if (data?.value === undefined || data?.value === null) return true;
+    return Boolean(data.value);
+  } catch {
+    return true;
+  }
+}
+
 export async function autoAssignIfSingleTechnician(bookingId: string) {
   try {
     // 1. Fetch current booking to ensure it is still unassigned and valid
@@ -54,8 +68,10 @@ export async function autoAssignIfSingleTechnician(bookingId: string) {
 
     if (pErr || !providers) return;
 
-    // Condition: ONLY 1 technician available
-    if (providers.length === 1) {
+    const autoAcceptEnabled = await isAutoAcceptEnabled();
+
+    // Condition: auto-accept enabled in Admin Panel AND ONLY 1 technician available
+    if (autoAcceptEnabled && providers.length === 1) {
       const soleTechnician = providers[0];
 
       // 3. Atomically assign booking to the sole technician
@@ -98,8 +114,8 @@ export async function autoAssignIfSingleTechnician(bookingId: string) {
       } catch (notifErr) {
         console.warn("[AutoAssign notification error]:", notifErr);
       }
-    } else if (providers.length > 1) {
-      // Multiple technicians available: notify all active technicians that a new booking is available to accept
+    } else if (providers.length >= 1) {
+      // Multiple technicians OR auto-accept disabled: notify all active technicians that a new booking is available to accept
       try {
         const vehicleInfo = [booking.vehicle_snapshot?.make, booking.vehicle_snapshot?.model].filter(Boolean).join(" ");
         await notifyActiveTechniciansNewBooking(bookingId, {

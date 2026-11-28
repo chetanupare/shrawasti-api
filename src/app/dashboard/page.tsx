@@ -291,6 +291,8 @@ export default function AdminDashboard() {
     statusBreakdown: {},
   });
   const [bookings, setBookings] = useState<any[]>([]);
+  const [autoAcceptEnabled, setAutoAcceptEnabled] = useState<boolean>(true);
+  const [savingAutoAccept, setSavingAutoAccept] = useState<boolean>(false);
   const [users, setUsers] = useState<any[]>([]);
   const [providers, setProviders] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
@@ -370,6 +372,7 @@ export default function AdminDashboard() {
         subsRes,
         reviewsRes,
         notifsRes,
+        settingsRes,
       ] = await Promise.all([
         authFetch("/api/admin/dashboard/stats").then((r) => r.json()).catch(() => ({})),
         authFetch("/api/admin/bookings?limit=200").then((r) => r.json()).catch(() => ({})),
@@ -382,6 +385,7 @@ export default function AdminDashboard() {
         authFetch("/api/admin/subscriptions").then((r) => r.json()).catch(() => ({})),
         authFetch("/api/admin/reviews").then((r) => r.json()).catch(() => ({})),
         authFetch("/api/admin/notifications/broadcast").then((r) => r.json()).catch(() => ({})),
+        authFetch("/api/admin/settings").then((r) => r.json()).catch(() => ({})),
       ]);
 
       if (statsRes.success) setStats(statsRes.stats);
@@ -423,6 +427,9 @@ export default function AdminDashboard() {
       setUserSubscriptions(Array.isArray(subsRes?.userSubscriptions) ? subsRes.userSubscriptions : []);
       setReviews(Array.isArray(reviewsRes) ? reviewsRes : reviewsRes.reviews || []);
       setDeviceTokens(Array.isArray(notifsRes?.deviceTokens) ? notifsRes.deviceTokens : []);
+      if (typeof settingsRes?.autoAcceptEnabled === "boolean") {
+        setAutoAcceptEnabled(settingsRes.autoAcceptEnabled);
+      }
       setBroadcastHistory(Array.isArray(notifsRes?.history) ? notifsRes.history : []);
 
     } catch (err: any) {
@@ -1414,6 +1421,68 @@ export default function AdminDashboard() {
                 {/* TAB 1: OVERVIEW */}
                 {activeTab === "overview" && (
                   <Stack gap="4">
+                    {/* Auto-Accept Dispatch Setting */}
+                    <Card.Root
+                      bg="#173528"
+                      borderColor="#2C4A3C"
+                      borderWidth="1px"
+                      borderRadius="xl"
+                      p="4"
+                    >
+                      <Flex justify="space-between" align="center" wrap="wrap" gap="3">
+                        <Box>
+                          <HStack gap="2" mb="1">
+                            <Text fontSize="14px" fontWeight="700" color="#FFFFFF">
+                              Auto-Accept Bookings (Single Provider)
+                            </Text>
+                            <ChakraBadge
+                              colorPalette={autoAcceptEnabled ? "green" : "orange"}
+                              variant="solid"
+                            >
+                              {autoAcceptEnabled ? "ON" : "OFF"}
+                            </ChakraBadge>
+                          </HStack>
+                          <Text fontSize="12px" color="#C5D0DC">
+                            {autoAcceptEnabled
+                              ? "When 1 active online provider is available, bookings auto-assign after 2s."
+                              : "Manual accept mode: all incoming bookings ring providers with Accept / Decline."}
+                          </Text>
+                        </Box>
+                        <Button
+                          size="sm"
+                          bg={autoAcceptEnabled ? "#B91C1C" : "#1A6B3C"}
+                          color="#FFFFFF"
+                          disabled={savingAutoAccept}
+                          onClick={async () => {
+                            setSavingAutoAccept(true);
+                            try {
+                              const next = !autoAcceptEnabled;
+                              const res = await authFetch("/api/admin/settings", {
+                                method: "PUT",
+                                body: JSON.stringify({ autoAcceptEnabled: next }),
+                              });
+                              const data = await res.json();
+                              if (!res.ok) throw new Error(data.error || "Failed to update");
+                              setAutoAcceptEnabled(Boolean(data.autoAcceptEnabled));
+                              showToast(
+                                `Auto-Accept turned ${data.autoAcceptEnabled ? "ON" : "OFF"}`
+                              );
+                            } catch (err: any) {
+                              showToast(err.message || "Failed to update Auto-Accept");
+                            } finally {
+                              setSavingAutoAccept(false);
+                            }
+                          }}
+                        >
+                          {savingAutoAccept
+                            ? "Saving..."
+                            : autoAcceptEnabled
+                            ? "Turn OFF"
+                            : "Turn ON"}
+                        </Button>
+                      </Flex>
+                    </Card.Root>
+
                     {/* KPI Cards Grid */}
                     <Grid templateColumns={{ base: "repeat(2, 1fr)", lg: "repeat(5, 1fr)" }} gap="3">
                       {[
