@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { isProviderAccountBlocked, requireAdminUser } from "@/lib/auth";
-import { notifyBookingEvent } from "@/lib/notifications";
+import { notifyBookingEvent, notifyProviderIds } from "@/lib/notifications";
 import { isOpenForTechnician } from "@/lib/jobAccept";
 
 export async function POST(request: Request) {
@@ -90,11 +90,14 @@ export async function POST(request: Request) {
     }
 
     // Trigger Notifications
-    notifyBookingEvent(data.user_id, 'TECHNICIAN_ASSIGNED', bookingId);
-    notifyBookingEvent(providerId, 'NEW_JOB_ASSIGNED', bookingId);
+    const notifJobs: Promise<unknown>[] = [
+      notifyBookingEvent(data.user_id, 'TECHNICIAN_ASSIGNED', bookingId),
+      notifyProviderIds(providerId, 'NEW_JOB_ASSIGNED', bookingId),
+    ];
     if (oldProviderId && oldProviderId !== providerId) {
-      notifyBookingEvent(oldProviderId, 'BOOKING_CANCELLED', bookingId);
+      notifJobs.push(notifyProviderIds(oldProviderId, 'BOOKING_CANCELLED', bookingId));
     }
+    await Promise.allSettled(notifJobs);
 
     return NextResponse.json({
       success: true,

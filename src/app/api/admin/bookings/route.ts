@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { isProviderAccountBlocked, requireAdminUser } from "@/lib/auth";
-import { notifyBookingEvent } from "@/lib/notifications";
+import { notifyBookingEvent, notifyProviderIds } from "@/lib/notifications";
 
 const BOOKING_STATUSES = new Set([
   "pending",
@@ -159,8 +159,10 @@ export async function PUT(request: Request) {
     }
 
     if (assignedProviderId && assignedProviderId !== current.assigned_provider_id) {
-      notifyBookingEvent(current.user_id, "TECHNICIAN_ASSIGNED", id);
-      notifyBookingEvent(assignedProviderId, "NEW_JOB_ASSIGNED", id);
+      await Promise.allSettled([
+        notifyBookingEvent(current.user_id, "TECHNICIAN_ASSIGNED", id),
+        notifyProviderIds(assignedProviderId, "NEW_JOB_ASSIGNED", id),
+      ]);
     }
 
     return NextResponse.json({ success: true, booking: data });

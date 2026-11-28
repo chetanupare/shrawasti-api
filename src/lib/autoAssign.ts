@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase";
-import { notifyBookingEvent, notifyActiveTechniciansNewBooking } from "@/lib/notifications";
+import { notifyBookingEvent, notifyProviderIds, notifyActiveTechniciansNewBooking } from "@/lib/notifications";
 
 /**
  * Checks if there is only 1 active & online technician available,
@@ -77,40 +77,24 @@ export async function autoAssignIfSingleTechnician(bookingId: string) {
 
       console.log(`[AutoAssign] Auto-assigned booking ${bookingId} to sole technician ${soleTechnician.name} (${soleTechnician.id})`);
 
-      // 4. Send notifications and push
+      // 4. Send notifications and push (awaited so serverless does not terminate early)
       try {
-        // Customer notification
+        const jobs: Promise<unknown>[] = [];
         if (updatedBooking.user_id) {
-          notifyBookingEvent(updatedBooking.user_id, "TECHNICIAN_ASSIGNED", bookingId, {
-            techName: soleTechnician.name,
-          });
-        }
-
-        // Technician push notification (by provider ID)
-        notifyBookingEvent(soleTechnician.id, "NEW_JOB_ASSIGNED", bookingId, {
-          techName: soleTechnician.name,
-          vehicle: vehicleInfo,
-          bookingId,
-        });
-
-        // Also if technician has a user record with their phone, notify that user ID as well
-        const cleanPhone = (soleTechnician.phone || "").replace(/\D/g, "");
-        if (cleanPhone.length >= 10) {
-          const last10 = cleanPhone.slice(-10);
-          const { data: userRecord } = await supabaseAdmin
-            .from("users")
-            .select("id")
-            .ilike("phone", `%${last10}%`)
-            .maybeSingle();
-
-          if (userRecord && userRecord.id !== soleTechnician.id) {
-            notifyBookingEvent(userRecord.id, "NEW_JOB_ASSIGNED", bookingId, {
+          jobs.push(
+            notifyBookingEvent(updatedBooking.user_id, "TECHNICIAN_ASSIGNED", bookingId, {
               techName: soleTechnician.name,
-              vehicle: vehicleInfo,
-              bookingId,
-            });
-          }
+            })
+          );
         }
+        jobs.push(
+          notifyProviderIds(soleTechnician.id, "NEW_JOB_ASSIGNED", bookingId, {
+            techName: soleTechnician.name,
+            vehicle: vehicleInfo,
+            bookingId,
+          })
+        );
+        await Promise.allSettled(jobs);
       } catch (notifErr) {
         console.warn("[AutoAssign notification error]:", notifErr);
       }

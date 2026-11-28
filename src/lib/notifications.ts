@@ -575,6 +575,45 @@ export function getVapidPublicKey(): string | null {
 }
 
 /**
+ * Notifies a provider/technician across both their providers.id and matching users.id (by phone)
+ * so push notifications arrive regardless of which ID was used during subscription.
+ */
+export async function notifyProviderIds(
+  providerId: string,
+  event: NotificationEvent,
+  bookingId: string,
+  additionalInfo?: any
+) {
+  const targetIds = new Set<string>([providerId]);
+  try {
+    const { data: provider } = await supabaseAdmin
+      .from('providers')
+      .select('phone')
+      .eq('id', providerId)
+      .maybeSingle();
+
+    const cleanPhone = (provider?.phone || '').replace(/\D/g, '');
+    if (cleanPhone.length >= 10) {
+      const last10 = cleanPhone.slice(-10);
+      const { data: userRecord } = await supabaseAdmin
+        .from('users')
+        .select('id')
+        .ilike('phone', `%${last10}%`)
+        .maybeSingle();
+      if (userRecord?.id) {
+        targetIds.add(userRecord.id);
+      }
+    }
+  } catch (err) {
+    console.warn('Error resolving provider user IDs:', err);
+  }
+
+  await Promise.allSettled(
+    Array.from(targetIds).map((id) => notifyBookingEvent(id, event, bookingId, additionalInfo))
+  );
+}
+
+/**
  * Notifies all active and online technicians that a new booking is available to accept
  */
 export async function notifyActiveTechniciansNewBooking(bookingId: string, additionalInfo?: any) {
@@ -587,8 +626,9 @@ export async function notifyActiveTechniciansNewBooking(bookingId: string, addit
 
     if (!providers || providers.length === 0) return;
 
+    const targetIds = new Set<string>();
     for (const provider of providers) {
-      notifyBookingEvent(provider.id, 'NEW_JOB_AVAILABLE', bookingId, additionalInfo);
+      targetIds.add(provider.id);
 
       const cleanPhone = (provider.phone || '').replace(/\D/g, '');
       if (cleanPhone.length >= 10) {
@@ -599,11 +639,15 @@ export async function notifyActiveTechniciansNewBooking(bookingId: string, addit
           .ilike('phone', `%${last10}%`)
           .maybeSingle();
 
-        if (userRecord && userRecord.id !== provider.id) {
-          notifyBookingEvent(userRecord.id, 'NEW_JOB_AVAILABLE', bookingId, additionalInfo);
+        if (userRecord?.id) {
+          targetIds.add(userRecord.id);
         }
       }
     }
+
+    await Promise.allSettled(
+      Array.from(targetIds).map((id) => notifyBookingEvent(id, 'NEW_JOB_AVAILABLE', bookingId, additionalInfo))
+    );
   } catch (err) {
     console.warn('Error notifying active technicians of available booking:', err);
   }

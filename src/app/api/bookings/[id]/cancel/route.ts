@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { requireAuthenticatedUser, ensureUserExists } from "@/lib/auth";
-import { notifyBookingEvent } from "@/lib/notifications";
+import { notifyBookingEvent, notifyProviderIds } from "@/lib/notifications";
 
 const CUSTOMER_CANCEL_WINDOW_MS = 20 * 60 * 1000;
 
@@ -106,10 +106,13 @@ export async function POST(
     }
 
     // Trigger Notification
-    notifyBookingEvent(data.user_id, 'BOOKING_CANCELLED', bookingId);
+    const cancelNotifs: Promise<unknown>[] = [
+      notifyBookingEvent(data.user_id, 'BOOKING_CANCELLED', bookingId),
+    ];
     if (data.assigned_provider_id) {
-      notifyBookingEvent(data.assigned_provider_id, 'BOOKING_CANCELLED', bookingId);
+      cancelNotifs.push(notifyProviderIds(data.assigned_provider_id, 'BOOKING_CANCELLED', bookingId));
     }
+    await Promise.allSettled(cancelNotifs);
 
     return NextResponse.json({
       success: true,

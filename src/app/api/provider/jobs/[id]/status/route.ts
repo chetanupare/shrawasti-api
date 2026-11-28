@@ -175,10 +175,10 @@ export async function POST(
     }
 
     // Trigger Notification & Update Provider Stats
-    if (targetStatus === 'arrived') notifyBookingEvent(booking.user_id, 'TECHNICIAN_ARRIVED', bookingId);
-    if (targetStatus === 'in_progress') notifyBookingEvent(booking.user_id, 'SERVICE_STARTED', bookingId);
+    if (targetStatus === 'arrived') await notifyBookingEvent(booking.user_id, 'TECHNICIAN_ARRIVED', bookingId);
+    if (targetStatus === 'in_progress') await notifyBookingEvent(booking.user_id, 'SERVICE_STARTED', bookingId);
     if (targetStatus === 'completed') {
-      notifyBookingEvent(booking.user_id, 'SERVICE_COMPLETED', bookingId);
+      await notifyBookingEvent(booking.user_id, 'SERVICE_COMPLETED', bookingId);
       if (booking.assigned_provider_id) {
         const { data: pData } = await supabaseAdmin
           .from("providers")
