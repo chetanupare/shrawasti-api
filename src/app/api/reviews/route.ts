@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { requireAuthenticatedUser, ensureUserExists } from "@/lib/auth";
+import { notifyProviderIds } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -86,6 +87,21 @@ export async function POST(request: Request) {
           .from("providers")
           .update({ rating: avg })
           .eq("id", providerId);
+      }
+
+      // Notify provider about the new customer rating
+      try {
+        const stars = "★".repeat(Math.max(1, Math.min(5, Math.round(Number(rating)))));
+        const bodyText = comment && String(comment).trim().length > 0
+          ? `${stars} (${rating}/5) — "${String(comment).trim()}"`
+          : `You received a ${rating}/5 ${stars} rating for your completed job.`;
+        await notifyProviderIds(providerId, "SYSTEM_ALERT", bookingId, {
+          title: `New ${rating}★ Customer Rating`,
+          body: bodyText,
+          actionUrl: `/provider/jobs/${bookingId}`,
+        });
+      } catch (notifErr) {
+        console.warn("[Review notification error]:", notifErr);
       }
     }
 
