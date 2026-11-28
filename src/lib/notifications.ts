@@ -1,6 +1,7 @@
 import { Expo } from 'expo-server-sdk';
 import * as webPush from 'web-push';
 import { supabaseAdmin } from './supabase';
+import { getFcmConfigFromEnv, sendSingleFcmMessage } from './fcm';
 
 const expo = new Expo();
 const pwaOrigin = (process.env.PWA_ORIGIN || 'https://app.shrawasticare.com').replace(/\/$/, '');
@@ -104,8 +105,16 @@ export async function createNotification({
   }
 }
 
+export interface DeliveryResult {
+  attempted: number;
+  sent: number;
+  failed: number;
+  transientFailed: number;
+  lastError: string;
+}
+
 /**
- * Send Expo push notification (for mobile app)
+ * Send Expo push notification (for legacy mobile app)
  */
 export async function sendExpoPushNotification({
   userId,
@@ -113,24 +122,23 @@ export async function sendExpoPushNotification({
   body,
   data,
   actionUrl,
-}: SendNotificationParams) {
+}: SendNotificationParams): Promise<DeliveryResult> {
   try {
     const { data: tokens, error } = await supabaseAdmin
       .from('device_tokens')
-      .select('token')
+      .select('token, token_type')
       .eq('user_id', userId)
       .eq('is_active', true);
 
     if (error || !tokens || tokens.length === 0) {
-      return;
+      return { attempted: 0, sent: 0, failed: 0, transientFailed: 0, lastError: '' };
     }
 
     const messages = [];
-    for (const { token } of tokens) {
-      if (!Expo.isExpoPushToken(token)) {
-        console.warn(`Push token ${token} is not a valid Expo push token`);
-        continue;
-      }
+    for (const row of tokens) {
+      const token = row.token;
+      if (row.token_type && row.token_type !== 'expo') continue;
+      if (!Expo.isExpoPushToken(token)) continue;
       messages.push({
         to: token,
         sound: 'default' as const,
@@ -140,18 +148,96 @@ export async function sendExpoPushNotification({
       });
     }
 
-    if (messages.length === 0) return;
+    if (messages.length === 0) {
+      return { attempted: 0, sent: 0, failed: 0, transientFailed: 0, lastError: '' };
+    }
+
+    let sent = 0;
+    let failed = 0;
+    let transientFailed = 0;
+    let lastError = '';
 
     const chunks = expo.chunkPushNotifications(messages);
     for (const chunk of chunks) {
       try {
         await expo.sendPushNotificationsAsync(chunk);
-      } catch (error) {
-        console.error('Error sending Expo push notification chunk:', error);
+        sent += chunk.length;
+      } catch (err: any) {
+        failed += chunk.length;
+        transientFailed += chunk.length;
+        lastError = String(err?.message || 'Expo push error');
+        console.error('Error sending Expo push notification chunk:', lastError);
       }
     }
-  } catch (err) {
+
+    return { attempted: messages.length, sent, failed, transientFailed, lastError };
+  } catch (err: any) {
     console.error('Error in sendExpoPushNotification:', err);
+    return { attempted: 0, sent: 0, failed: 0, transientFailed: 0, lastError: String(err?.message || 'Expo error') };
+  }
+}
+
+/**
+ * Send native FCM HTTP v1 push notifications (for shrawasti-provider Android/iOS app)
+ */
+export async function sendFcmPushNotification(
+  { userId, title, body, data, actionUrl }: SendNotificationParams,
+  fetchImpl: typeof fetch = fetch
+): Promise<DeliveryResult> {
+  const fcmConfig = getFcmConfigFromEnv();
+  if (!fcmConfig) {
+    return { attempted: 0, sent: 0, failed: 0, transientFailed: 0, lastError: '' };
+  }
+
+  try {
+    const { data: tokens, error } = await supabaseAdmin
+      .from('device_tokens')
+      .select('token')
+      .eq('user_id', userId)
+      .eq('is_active', true)
+      .eq('token_type', 'fcm');
+
+    if (error || !tokens || tokens.length === 0) {
+      return { attempted: 0, sent: 0, failed: 0, transientFailed: 0, lastError: '' };
+    }
+
+    const fields = pushFields({ userId, title, body, data, actionUrl });
+    let sent = 0;
+    let failed = 0;
+    let transientFailed = 0;
+    let lastError = '';
+
+    for (const { token } of tokens) {
+      const outcome = await sendSingleFcmMessage({
+        config: fcmConfig,
+        token,
+        title,
+        body,
+        data: fields,
+        fetchImpl,
+      });
+
+      if (outcome.ok) {
+        sent += 1;
+      } else {
+        failed += 1;
+        lastError = outcome.classification.reason;
+        if (!outcome.classification.permanent) {
+          transientFailed += 1;
+        }
+        if (outcome.classification.deactivateToken) {
+          await supabaseAdmin
+            .from('device_tokens')
+            .update({ is_active: false, updated_at: new Date().toISOString() })
+            .eq('token', token);
+        }
+      }
+    }
+
+    return { attempted: tokens.length, sent, failed, transientFailed, lastError };
+  } catch (err: any) {
+    console.error('Error in sendFcmPushNotification:', err);
+    return { attempted: 0, sent: 0, failed: 0, transientFailed: 0, lastError: String(err?.message || 'FCM error') };
   }
 }
 
@@ -164,10 +250,10 @@ export async function sendWebPushNotification({
   body,
   data,
   actionUrl,
-}: SendNotificationParams) {
+}: SendNotificationParams): Promise<DeliveryResult> {
   if (!vapidPublicKey || !vapidPrivateKey) {
     console.warn('VAPID keys not configured, skipping Web Push');
-    return { attempted: 0, sent: 0, failed: 0 };
+    return { attempted: 0, sent: 0, failed: 0, transientFailed: 0, lastError: '' };
   }
 
   try {
@@ -177,7 +263,7 @@ export async function sendWebPushNotification({
       .eq('user_id', userId);
 
     if (error || !subscriptions || subscriptions.length === 0) {
-      return { attempted: 0, sent: 0, failed: 0 };
+      return { attempted: 0, sent: 0, failed: 0, transientFailed: 0, lastError: '' };
     }
 
     const fields = pushFields({ userId, title, body, data, actionUrl });
@@ -251,9 +337,79 @@ async function shouldSendPushForUser(userId: string, type: NotificationType, eve
   return true;
 }
 
+type DeliveryChannel = 'web_push' | 'expo_push' | 'fcm';
+
+function channelIdempotencyKey(baseKey: string | undefined, channel: DeliveryChannel): string | undefined {
+  if (!baseKey) return undefined;
+  return `${baseKey}:${channel}`;
+}
+
+async function deliverAndTrackChannel(params: {
+  channel: DeliveryChannel;
+  notificationId: string | null;
+  userId: string;
+  eventName: string;
+  baseIdempotencyKey?: string;
+  payloadForOutbox: Record<string, any>;
+  sender: () => Promise<DeliveryResult>;
+}): Promise<DeliveryResult & { deduplicated?: boolean }> {
+  const chKey = channelIdempotencyKey(params.baseIdempotencyKey, params.channel);
+  if (chKey) {
+    const { data: existingDelivery } = await supabaseAdmin
+      .from('notification_deliveries')
+      .select('id, status')
+      .eq('idempotency_key', chKey)
+      .maybeSingle();
+
+    if (existingDelivery && (existingDelivery.status === 'sent' || existingDelivery.status === 'pending')) {
+      return { attempted: 0, sent: 0, failed: 0, transientFailed: 0, lastError: '', deduplicated: true };
+    }
+  }
+
+  let result = await params.sender();
+  if (result.attempted === 0) {
+    return result;
+  }
+
+  let attempts = 1;
+  if (result.sent === 0 && result.transientFailed > 0) {
+    await new Promise((r) => setTimeout(r, 400));
+    attempts += 1;
+    result = await params.sender();
+  }
+
+  try {
+    const isSent = result.sent > 0;
+    const isPermanent = !isSent && result.transientFailed === 0;
+    const nextRetry = new Date(Date.now() + 60_000).toISOString();
+    await supabaseAdmin
+      .from('notification_deliveries')
+      .upsert(
+        {
+          notification_id: params.notificationId,
+          user_id: params.userId,
+          idempotency_key: chKey || null,
+          channel: params.channel,
+          event: params.eventName,
+          payload: params.payloadForOutbox,
+          status: isSent ? 'sent' : isPermanent ? 'permanent_failure' : 'failed',
+          attempts,
+          last_error: result.lastError || null,
+          next_retry_at: !isSent && !isPermanent ? nextRetry : null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'idempotency_key' }
+      );
+  } catch (err) {
+    console.warn(`Failed to persist ${params.channel} delivery record:`, err);
+  }
+
+  return result;
+}
+
 /**
  * Send both in-app notification and push notifications with preference enforcement,
- * idempotency, and durable outbox tracking.
+ * channel-isolated idempotency, and durable outbox tracking.
  */
 export async function sendToUser(params: SendNotificationParams & { type?: NotificationType }) {
   const {
@@ -267,19 +423,6 @@ export async function sendToUser(params: SendNotificationParams & { type?: Notif
   } = params;
 
   const eventName = typeof data?.type === 'string' ? data.type : type;
-
-  if (idempotencyKey) {
-    const { data: existingDelivery } = await supabaseAdmin
-      .from('notification_deliveries')
-      .select('id, status')
-      .eq('idempotency_key', idempotencyKey)
-      .maybeSingle();
-
-    if (existingDelivery && (existingDelivery.status === 'sent' || existingDelivery.status === 'pending')) {
-      return { attempted: 0, sent: 0, failed: 0, deduplicated: true };
-    }
-  }
-
   const notification = await createNotification({ userId, title, message: body, type, actionUrl, metadata: data });
   const ntfId = notification?.id ? String(notification.id) : '';
   const fields = pushFields({ userId, title, body, data, type, actionUrl }, ntfId);
@@ -289,65 +432,49 @@ export async function sendToUser(params: SendNotificationParams & { type?: Notif
     return { attempted: 0, sent: 0, failed: 0, suppressedByPreferences: true };
   }
 
-  let deliveryId: string | null = null;
-  try {
-    const { data: deliveryRow } = await supabaseAdmin
-      .from('notification_deliveries')
-      .upsert(
-        {
-          notification_id: notification?.id || null,
-          user_id: userId,
-          idempotency_key: idempotencyKey || null,
-          channel: 'web_push',
-          event: eventName,
-          payload: { title, body, type, actionUrl, data: fields },
-          status: 'pending',
-          attempts: 0,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'idempotency_key' }
-      )
-      .select('id')
-      .maybeSingle();
-    deliveryId = deliveryRow?.id || null;
-  } catch {}
-
-  const [, initialResult] = await Promise.all([
-    sendExpoPushNotification({ userId, title, body, data: fields, type, actionUrl }),
-    sendWebPushNotification({ userId, title, body, data: fields, type, actionUrl }),
+  const outboxPayload = { title, body, type, actionUrl, data: fields };
+  const [webPushResult, expoResult, fcmResult] = await Promise.all([
+    deliverAndTrackChannel({
+      channel: 'web_push',
+      notificationId: notification?.id || null,
+      userId,
+      eventName,
+      baseIdempotencyKey: idempotencyKey,
+      payloadForOutbox: outboxPayload,
+      sender: () => sendWebPushNotification({ userId, title, body, data: fields, type, actionUrl }),
+    }),
+    deliverAndTrackChannel({
+      channel: 'expo_push',
+      notificationId: notification?.id || null,
+      userId,
+      eventName,
+      baseIdempotencyKey: idempotencyKey,
+      payloadForOutbox: outboxPayload,
+      sender: () => sendExpoPushNotification({ userId, title, body, data: fields, type, actionUrl }),
+    }),
+    deliverAndTrackChannel({
+      channel: 'fcm',
+      notificationId: notification?.id || null,
+      userId,
+      eventName,
+      baseIdempotencyKey: idempotencyKey,
+      payloadForOutbox: outboxPayload,
+      sender: () => sendFcmPushNotification({ userId, title, body, data: fields, type, actionUrl }),
+    }),
   ]);
 
-  let webPushResult = initialResult as any;
-  let attempts = 1;
-
-  // Immediate short retry once on transient push provider failure
-  if (webPushResult.sent === 0 && webPushResult.transientFailed > 0) {
-    await new Promise((r) => setTimeout(r, 400));
-    attempts += 1;
-    webPushResult = await sendWebPushNotification({ userId, title, body, data: fields, type, actionUrl });
-  }
-
-  if (deliveryId) {
-    const isSent = webPushResult.sent > 0;
-    const isPermanent = !isSent && webPushResult.transientFailed === 0;
-    const nextRetry = new Date(Date.now() + 60_000).toISOString();
-    await supabaseAdmin
-      .from('notification_deliveries')
-      .update({
-        status: isSent ? 'sent' : isPermanent ? 'permanent_failure' : 'failed',
-        attempts,
-        last_error: webPushResult.lastError || null,
-        next_retry_at: !isSent && !isPermanent ? nextRetry : null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', deliveryId);
-  }
-
-  return webPushResult;
+  return {
+    attempted: webPushResult.attempted + expoResult.attempted + fcmResult.attempted,
+    sent: webPushResult.sent + expoResult.sent + fcmResult.sent,
+    failed: webPushResult.failed + expoResult.failed + fcmResult.failed,
+    transientFailed: webPushResult.transientFailed + expoResult.transientFailed + fcmResult.transientFailed,
+    lastError: fcmResult.lastError || webPushResult.lastError || expoResult.lastError || '',
+  };
 }
 
 /**
- * Replays pending/failed deliveries from the outbox with exponential backoff.
+ * Replays pending/failed deliveries from the outbox with exponential backoff,
+ * dispatching to the channel recorded on each delivery row.
  */
 export async function retryPendingDeliveries(limit = 25) {
   const nowIso = new Date().toISOString();
@@ -364,6 +491,7 @@ export async function retryPendingDeliveries(limit = 25) {
     return { processed: 0, sent: 0, failed: 0 };
   }
 
+  let processedCount = 0;
   let sentCount = 0;
   let failedCount = 0;
   for (const row of rows) {
@@ -381,16 +509,25 @@ export async function retryPendingDeliveries(limit = 25) {
       .maybeSingle();
 
     if (!claimed) continue;
+    processedCount += 1;
 
     const p = row.payload || {};
-    const result: any = await sendWebPushNotification({
+    const sendParams: SendNotificationParams = {
       userId: row.user_id,
       title: p.title || 'Shrawasti',
       body: p.body || '',
       type: p.type || 'order',
       actionUrl: p.actionUrl,
       data: p.data,
-    });
+    };
+
+    const result: DeliveryResult =
+      row.channel === 'fcm'
+        ? await sendFcmPushNotification(sendParams)
+        : row.channel === 'expo_push'
+          ? await sendExpoPushNotification(sendParams)
+          : await sendWebPushNotification(sendParams);
+
     const nextAttempts = (row.attempts || 0) + 1;
     const isSent = result.sent > 0;
     const isPermanent = !isSent && (result.transientFailed === 0 || nextAttempts >= (row.max_attempts || 3));
@@ -411,7 +548,7 @@ export async function retryPendingDeliveries(limit = 25) {
       .eq('id', row.id);
   }
 
-  return { processed: rows.length, sent: sentCount, failed: failedCount };
+  return { processed: processedCount, sent: sentCount, failed: failedCount };
 }
 
 /**

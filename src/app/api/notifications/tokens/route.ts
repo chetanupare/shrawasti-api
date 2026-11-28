@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { Expo } from "expo-server-sdk";
 import { supabaseAdmin } from "@/lib/supabase";
 import { requireAuthenticatedUser } from "@/lib/auth";
+
+const SUPPORTED_TOKEN_TYPES = new Set(["expo", "fcm", "apns"]);
 
 export async function POST(request: Request) {
   try {
@@ -10,14 +13,28 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { userId, token, platform } = body;
+    const { userId, token, platform, tokenType } = body;
 
-    if (!token) {
+    if (!token || typeof token !== "string") {
       return NextResponse.json({ error: "token is required" }, { status: 400 });
     }
 
     if (userId && userId !== user.id) {
       return NextResponse.json({ error: "Forbidden: Cannot register token for another user" }, { status: 403 });
+    }
+
+    let resolvedTokenType = "expo";
+    if (tokenType !== undefined && tokenType !== null && tokenType !== "") {
+      const normalized = String(tokenType).trim().toLowerCase();
+      if (!SUPPORTED_TOKEN_TYPES.has(normalized)) {
+        return NextResponse.json(
+          { error: "Unsupported tokenType. Must be expo, fcm, or apns." },
+          { status: 400 }
+        );
+      }
+      resolvedTokenType = normalized;
+    } else if (Expo.isExpoPushToken(token)) {
+      resolvedTokenType = "expo";
     }
 
     // Disassociate this physical device token from any previous user on the same device
@@ -34,6 +51,7 @@ export async function POST(request: Request) {
           user_id: user.id,
           token: token,
           platform: platform || "android",
+          token_type: resolvedTokenType,
           is_active: true,
           updated_at: new Date().toISOString(),
         },
