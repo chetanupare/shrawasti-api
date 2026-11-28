@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { requireAuthenticatedUser } from '@/lib/auth';
+import { requireAuthenticatedUser, ensureUserExists } from '@/lib/auth';
 import { updatePushSubscription, getVapidPublicKey } from '@/lib/notifications';
+import { supabaseAdmin } from '@/lib/supabase';
 
 export async function POST(request: Request) {
   try {
@@ -18,6 +19,15 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    await ensureUserExists(user);
+
+    // Ensure this browser endpoint is bound only to the currently authenticated user
+    await supabaseAdmin
+      .from('push_subscriptions')
+      .delete()
+      .eq('endpoint', endpoint)
+      .neq('user_id', user.id);
 
     const subscription = await updatePushSubscription(user.id, { endpoint, p256dh, auth }, { deviceName, platform });
 

@@ -3,7 +3,20 @@ import * as webPush from 'web-push';
 import { supabaseAdmin } from './supabase';
 
 const expo = new Expo();
-const pwaOrigin = (process.env.PWA_ORIGIN || 'https://shrawasti-pwa.vercel.app').replace(/\/$/, '');
+const pwaOrigin = (process.env.PWA_ORIGIN || 'https://app.shrawasticare.com').replace(/\/$/, '');
+
+const MANDATORY_TRANSACTIONAL_EVENTS = new Set<string>([
+  'BOOKING_CONFIRMED',
+  'TECHNICIAN_ASSIGNED',
+  'TECHNICIAN_ARRIVED',
+  'SERVICE_STARTED',
+  'SERVICE_COMPLETED',
+  'BOOKING_CANCELLED',
+  'NEW_JOB_ASSIGNED',
+  'NEW_JOB_AVAILABLE',
+  'PAYMENT_RECEIVED',
+  'SYSTEM_ALERT',
+]);
 
 function clickAction(actionUrl?: string) {
   if (!actionUrl) return `${pwaOrigin}/bookings/latest`;
@@ -42,6 +55,7 @@ interface SendNotificationParams {
   data?: Record<string, any>;
   type?: NotificationType;
   actionUrl?: string;
+  idempotencyKey?: string;
 }
 
 interface CreateNotificationParams {
@@ -189,6 +203,8 @@ export async function sendWebPushNotification({
 
     let sent = 0;
     let failed = 0;
+    let transientFailed = 0;
+    let lastError = '';
     for (const sub of subscriptions) {
       const pushSubscription = {
         endpoint: sub.endpoint,
@@ -203,23 +219,41 @@ export async function sendWebPushNotification({
         sent += 1;
       } catch (err: any) {
         failed += 1;
+        lastError = String(err?.statusCode || err?.message || 'Push send error');
         if (err.statusCode === 404 || err.statusCode === 410) {
           await removeExpiredSubscription(sub.endpoint);
         } else {
-          console.error('Web Push send error:', err?.statusCode || err?.message || err);
+          transientFailed += 1;
+          console.error('Web Push send error:', lastError);
         }
       }
     }
 
-    return { attempted: subscriptions.length, sent, failed };
-  } catch (err) {
+    return { attempted: subscriptions.length, sent, failed, transientFailed, lastError };
+  } catch (err: any) {
     console.error('Error in sendWebPushNotification:', err);
-    return { attempted: 0, sent: 0, failed: 0 };
+    return { attempted: 0, sent: 0, failed: 0, transientFailed: 0, lastError: err?.message || 'Unexpected error' };
   }
 }
 
+async function shouldSendPushForUser(userId: string, type: NotificationType, eventName?: string): Promise<boolean> {
+  const prefs = await getNotificationPreferences(userId);
+  if (!prefs) return true;
+  if (prefs.push_enabled === false) return false;
+  if (eventName && MANDATORY_TRANSACTIONAL_EVENTS.has(eventName.toUpperCase())) {
+    return true;
+  }
+  if (type === 'announcement') return prefs.marketing_enabled === true;
+  if (type === 'general') return prefs.general_enabled !== false;
+  if (type === 'order') return prefs.order_enabled !== false;
+  if (type === 'payment') return prefs.payment_enabled !== false;
+  if (type === 'security') return prefs.security_enabled !== false;
+  return true;
+}
+
 /**
- * Send both in-app notification and push notifications
+ * Send both in-app notification and push notifications with preference enforcement,
+ * idempotency, and durable outbox tracking.
  */
 export async function sendToUser(params: SendNotificationParams & { type?: NotificationType }) {
   const {
@@ -229,16 +263,140 @@ export async function sendToUser(params: SendNotificationParams & { type?: Notif
     data,
     type = 'general',
     actionUrl,
+    idempotencyKey,
   } = params;
+
+  const eventName = typeof data?.type === 'string' ? data.type : type;
+
+  if (idempotencyKey) {
+    const { data: existingDelivery } = await supabaseAdmin
+      .from('notification_deliveries')
+      .select('id, status')
+      .eq('idempotency_key', idempotencyKey)
+      .maybeSingle();
+
+    if (existingDelivery && (existingDelivery.status === 'sent' || existingDelivery.status === 'pending')) {
+      return { attempted: 0, sent: 0, failed: 0, deduplicated: true };
+    }
+  }
 
   const notification = await createNotification({ userId, title, message: body, type, actionUrl, metadata: data });
   const ntfId = notification?.id ? String(notification.id) : '';
   const fields = pushFields({ userId, title, body, data, type, actionUrl }, ntfId);
-  const [, webPushResult] = await Promise.all([
+
+  const pushAllowed = await shouldSendPushForUser(userId, type, typeof data?.type === 'string' ? data.type : undefined);
+  if (!pushAllowed) {
+    return { attempted: 0, sent: 0, failed: 0, suppressedByPreferences: true };
+  }
+
+  let deliveryId: string | null = null;
+  try {
+    const { data: deliveryRow } = await supabaseAdmin
+      .from('notification_deliveries')
+      .upsert(
+        {
+          notification_id: notification?.id || null,
+          user_id: userId,
+          idempotency_key: idempotencyKey || null,
+          channel: 'web_push',
+          event: eventName,
+          payload: { title, body, type, actionUrl, data: fields },
+          status: 'pending',
+          attempts: 0,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'idempotency_key' }
+      )
+      .select('id')
+      .maybeSingle();
+    deliveryId = deliveryRow?.id || null;
+  } catch {}
+
+  const [, initialResult] = await Promise.all([
     sendExpoPushNotification({ userId, title, body, data: fields, type, actionUrl }),
     sendWebPushNotification({ userId, title, body, data: fields, type, actionUrl }),
   ]);
+
+  let webPushResult = initialResult as any;
+  let attempts = 1;
+
+  // Immediate short retry once on transient push provider failure
+  if (webPushResult.sent === 0 && webPushResult.transientFailed > 0) {
+    await new Promise((r) => setTimeout(r, 400));
+    attempts += 1;
+    webPushResult = await sendWebPushNotification({ userId, title, body, data: fields, type, actionUrl });
+  }
+
+  if (deliveryId) {
+    const isSent = webPushResult.sent > 0;
+    const isPermanent = !isSent && webPushResult.transientFailed === 0;
+    const nextRetry = new Date(Date.now() + 60_000).toISOString();
+    await supabaseAdmin
+      .from('notification_deliveries')
+      .update({
+        status: isSent ? 'sent' : isPermanent ? 'permanent_failure' : 'failed',
+        attempts,
+        last_error: webPushResult.lastError || null,
+        next_retry_at: !isSent && !isPermanent ? nextRetry : null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', deliveryId);
+  }
+
   return webPushResult;
+}
+
+/**
+ * Replays pending/failed deliveries from the outbox with exponential backoff.
+ */
+export async function retryPendingDeliveries(limit = 25) {
+  const nowIso = new Date().toISOString();
+  const { data: rows, error } = await supabaseAdmin
+    .from('notification_deliveries')
+    .select('*')
+    .in('status', ['failed', 'pending'])
+    .lte('next_retry_at', nowIso)
+    .lt('attempts', 3)
+    .order('created_at', { ascending: true })
+    .limit(limit);
+
+  if (error || !rows || rows.length === 0) {
+    return { processed: 0, sent: 0, failed: 0 };
+  }
+
+  let sentCount = 0;
+  let failedCount = 0;
+  for (const row of rows) {
+    const p = row.payload || {};
+    const result: any = await sendWebPushNotification({
+      userId: row.user_id,
+      title: p.title || 'Shrawasti',
+      body: p.body || '',
+      type: p.type || 'order',
+      actionUrl: p.actionUrl,
+      data: p.data,
+    });
+    const nextAttempts = (row.attempts || 0) + 1;
+    const isSent = result.sent > 0;
+    const isPermanent = !isSent && (result.transientFailed === 0 || nextAttempts >= (row.max_attempts || 3));
+    const backoffMs = Math.pow(2, nextAttempts) * 60_000;
+
+    if (isSent) sentCount += 1;
+    else failedCount += 1;
+
+    await supabaseAdmin
+      .from('notification_deliveries')
+      .update({
+        status: isSent ? 'sent' : isPermanent ? 'permanent_failure' : 'failed',
+        attempts: nextAttempts,
+        last_error: result.lastError || null,
+        next_retry_at: !isSent && !isPermanent ? new Date(Date.now() + backoffMs).toISOString() : null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', row.id);
+  }
+
+  return { processed: rows.length, sent: sentCount, failed: failedCount };
 }
 
 /**
@@ -564,6 +722,7 @@ export async function notifyBookingEvent(
     data: { type: event, bookingId, ...additionalInfo },
     type,
     actionUrl,
+    idempotencyKey: additionalInfo?.idempotencyKey,
   });
 }
 

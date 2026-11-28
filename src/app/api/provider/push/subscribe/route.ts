@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
-import { requireProviderUser } from "@/lib/auth";
+import { requireProviderUser, ensureUserExists } from "@/lib/auth";
 
 export async function POST(request: Request) {
   try {
-    const { error: authError, status: authStatus, provider } = await requireProviderUser(request);
-    if (authError || !provider) {
+    const { error: authError, status: authStatus, user, provider } = await requireProviderUser(request);
+    if (authError || !provider || !user) {
       return NextResponse.json({ error: authError }, { status: authStatus });
     }
 
@@ -19,11 +19,20 @@ export async function POST(request: Request) {
       );
     }
 
+    await ensureUserExists(user);
+
+    // Prevent cross-account notifications on shared devices
+    await supabaseAdmin
+      .from("push_subscriptions")
+      .delete()
+      .eq("endpoint", endpoint)
+      .neq("user_id", user.id);
+
     const { error } = await supabaseAdmin
       .from('push_subscriptions')
       .upsert(
         {
-          user_id: provider.id,
+          user_id: user.id,
           endpoint,
           p256dh,
           auth,

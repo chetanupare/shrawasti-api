@@ -109,6 +109,29 @@ export async function autoAssignIfSingleTechnician(bookingId: string) {
       } catch (broadcastErr) {
         console.warn("[Broadcast available booking error]:", broadcastErr);
       }
+    } else {
+      // No active online technicians: alert admins so booking can be manually dispatched
+      try {
+        const { data: admins } = await supabaseAdmin
+          .from("users")
+          .select("id")
+          .eq("role", "admin");
+        if (admins && admins.length > 0) {
+          const vehicleInfo = [booking.vehicle_snapshot?.make, booking.vehicle_snapshot?.model].filter(Boolean).join(" ");
+          await Promise.allSettled(
+            admins.map((admin) =>
+              notifyBookingEvent(admin.id, "SYSTEM_ALERT", bookingId, {
+                title: "No Technicians Online",
+                body: `New booking ${vehicleInfo ? `(${vehicleInfo}) ` : ""}needs manual assignment — 0 technicians online.`,
+                actionUrl: `/bookings/${bookingId}`,
+                idempotencyKey: `NO_TECH_ALERT:${bookingId}:${admin.id}`,
+              })
+            )
+          );
+        }
+      } catch (adminErr) {
+        console.warn("[No-technician admin alert error]:", adminErr);
+      }
     }
   } catch (err) {
     console.error("[AutoAssign error]:", err);

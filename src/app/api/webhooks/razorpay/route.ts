@@ -123,8 +123,14 @@ export async function POST(request: Request) {
 
       // Notify only when this payment is what confirms a still-pending booking.
       if (booking.status === "pending") {
-        const { notifyBookingEvent } = require("@/lib/notifications");
-        notifyBookingEvent(paymentRecord.user_id, 'BOOKING_CONFIRMED', paymentRecord.booking_id);
+        try {
+          const { notifyBookingEvent } = require("@/lib/notifications");
+          await notifyBookingEvent(paymentRecord.user_id, 'BOOKING_CONFIRMED', paymentRecord.booking_id, {
+            idempotencyKey: `BOOKING_CONFIRMED:${paymentRecord.booking_id}:${paymentRecord.user_id}`,
+          });
+        } catch (notifErr) {
+          console.warn("[Razorpay webhook notification error]:", notifErr);
+        }
         const { scheduleAutoAssign } = require("@/lib/autoAssign");
         scheduleAutoAssign(paymentRecord.booking_id);
       }
@@ -147,7 +153,32 @@ export async function POST(request: Request) {
             status: "paid",
             razorpay_payment_id: paymentId,
           }).eq("id", paymentRecord.id);
-          await supabaseAdmin.from("bookings").update({ payment_status: "paid" }).eq("id", paymentRecord.booking_id);
+          const { data: paidBooking } = await supabaseAdmin
+            .from("bookings")
+            .update({ payment_status: "paid" })
+            .eq("id", paymentRecord.booking_id)
+            .select("user_id, assigned_provider_id")
+            .maybeSingle();
+
+          try {
+            const { notifyBookingEvent, notifyProviderIds } = require("@/lib/notifications");
+            const notifTasks: Promise<unknown>[] = [];
+            if (paidBooking?.user_id || paymentRecord.user_id) {
+              const cid = paidBooking?.user_id || paymentRecord.user_id;
+              notifTasks.push(notifyBookingEvent(cid, 'PAYMENT_RECEIVED', paymentRecord.booking_id, {
+                amount: amountPaid,
+                idempotencyKey: `PAYMENT_RECEIVED:${paymentRecord.booking_id}:${cid}`,
+              }));
+            }
+            if (paidBooking?.assigned_provider_id) {
+              notifTasks.push(notifyProviderIds(paidBooking.assigned_provider_id, 'PAYMENT_RECEIVED', paymentRecord.booking_id, {
+                amount: amountPaid,
+              }));
+            }
+            await Promise.allSettled(notifTasks);
+          } catch (notifErr) {
+            console.warn("[Razorpay QR notification error]:", notifErr);
+          }
         }
       }
     }

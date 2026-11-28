@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isProviderAccountBlocked, requireProviderUser } from "@/lib/auth";
-import { notifyBookingEvent } from "@/lib/notifications";
+import { notifyBookingEvent, notifyProviderIds } from "@/lib/notifications";
 import { acceptOpenJob } from "@/lib/jobAccept";
 
 export async function POST(request: Request) {
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       if (data.user_id) {
         jobs.push(notifyBookingEvent(data.user_id, 'TECHNICIAN_ASSIGNED', bookingId));
       }
-      jobs.push(notifyBookingEvent(provider.id, 'NEW_JOB_ASSIGNED', bookingId));
+      jobs.push(notifyProviderIds(provider.id, 'NEW_JOB_ASSIGNED', bookingId));
       await Promise.allSettled(jobs);
     } catch (e) {
       console.warn('[Notification error on job accept]:', e);
