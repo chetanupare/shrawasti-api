@@ -106,7 +106,13 @@ export async function insertWithinCapacity(row: BookingInsert) {
   } catch (err: any) {
     try { await client.query("ROLLBACK"); } catch { /* already closed */ }
     if (err?.code === "23505") return { fallback: false as const, duplicate: true as const };
-    if (!process.env.DATABASE_URL || ["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT"].includes(err?.code)) {
+    const msg = String(err?.message || "");
+    const isPoolOrConnErr =
+      !process.env.DATABASE_URL ||
+      ["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT", "53300", "XX000"].includes(err?.code) ||
+      /max client|session mode|EMAXCONNSESSION|timeout/i.test(msg);
+    if (isPoolOrConnErr) {
+      console.warn("[slotClaim] Falling back to Supabase REST due to PG pool/conn error:", msg);
       return { fallback: true as const };
     }
     return { fallback: false as const, error: err.message || "Could not save the booking", status: 500 };

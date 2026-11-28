@@ -8,10 +8,22 @@ if (!dbUrl) {
   console.warn("DATABASE_URL environment variable is not set. Direct PostgreSQL queries will fail.");
 }
 
-export const pool = new Pool({
-  connectionString: dbUrl,
-  ssl: { rejectUnauthorized: false },
-});
+const globalForPg = globalThis as unknown as { __shrawastiPgPool?: Pool };
+
+export const pool =
+  globalForPg.__shrawastiPgPool ??
+  new Pool({
+    connectionString: dbUrl,
+    ssl: { rejectUnauthorized: false },
+    max: 1,
+    idleTimeoutMillis: 5000,
+    connectionTimeoutMillis: 5000,
+    allowExitOnIdle: true,
+  });
+
+if (!globalForPg.__shrawastiPgPool) {
+  globalForPg.__shrawastiPgPool = pool;
+}
 
 export async function queryProviderByPhoneOrId(providerIdOrPhone: string) {
   if (!providerIdOrPhone) return null;
