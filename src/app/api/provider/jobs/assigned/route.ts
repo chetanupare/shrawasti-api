@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabase";
 import { requireProviderUser } from "@/lib/auth";
 
 export async function GET(request: Request) {
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
 
-    let query = supabase
+    let query = supabaseAdmin
       .from("bookings")
       .select("*")
       .eq("assigned_provider_id", provider.id);
@@ -42,6 +42,7 @@ export async function GET(request: Request) {
       discount: b.discount,
       total: b.total,
       status: b.status,
+      assignedProviderId: b.assigned_provider_id,
       createdAt: b.created_at,
       updatedAt: b.updated_at,
     }));

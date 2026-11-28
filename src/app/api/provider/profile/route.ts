@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabase";
 import { requireAuthenticatedUser } from "@/lib/auth";
 import { queryProviderByPhoneOrId } from "@/lib/db";
 
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
       updated_at: new Date().toISOString(),
     };
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("providers")
       .upsert(providerData)
       .select()

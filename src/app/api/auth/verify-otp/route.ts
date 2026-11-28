@@ -66,13 +66,31 @@ export async function POST(request: Request) {
     let user: any;
     let isNewUser = false;
 
+    // Check if phone belongs to an active provider
+    const { data: providerData } = await supabaseAdmin
+      .from("providers")
+      .select("id, status")
+      .ilike("phone", `%${cleanPhone}%`)
+      .maybeSingle();
+
+    const isProvider = providerData && !["inactive", "disabled", "suspended", "blocked"].includes(String(providerData.status || "active").toLowerCase());
+
     if (existingProfile) {
       // User profile exists, update it
       user = existingProfile;
+      const targetRole = existingProfile.role === "admin"
+        ? "admin"
+        : (isProvider ? "technician" : existingProfile.role || "customer");
+
       const { error: updateError } = await supabaseAdmin
         .from("users")
-        .update({ updated_at: new Date().toISOString() })
+        .update({
+          role: targetRole,
+          updated_at: new Date().toISOString()
+        })
         .eq("phone", cleanPhone);
+
+      user.role = targetRole;
 
       if (updateError) {
         console.error("Error updating user profile:", updateError);
@@ -81,6 +99,7 @@ export async function POST(request: Request) {
       // Create new user profile
       // Generate a proper UUID v4
       const uuid = randomUUID();
+      const newRole = isProvider ? "technician" : "customer";
       const { data: newUser, error } = await supabaseAdmin
         .from("users")
         .insert({
@@ -88,7 +107,7 @@ export async function POST(request: Request) {
           phone: cleanPhone,
           name: "New User",
           email: null,
-          role: "customer",
+          role: newRole,
           profile_image: null,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
