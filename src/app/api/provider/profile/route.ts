@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     }
 
     if (!provider) {
-      return NextResponse.json({ error: "Provider not found" }, { status: 404 });
+      return NextResponse.json({ provider: null });
     }
 
     return NextResponse.json({
