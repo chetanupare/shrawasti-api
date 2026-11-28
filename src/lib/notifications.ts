@@ -33,7 +33,7 @@ if (vapidPublicKey && vapidPrivateKey) {
 }
 
 type NotificationType = 'general' | 'system' | 'order' | 'payment' | 'security' | 'announcement';
-type NotificationEvent = 'BOOKING_CONFIRMED' | 'TECHNICIAN_ASSIGNED' | 'TECHNICIAN_ARRIVED' | 'SERVICE_STARTED' | 'SERVICE_COMPLETED' | 'BOOKING_CANCELLED' | 'NEW_JOB_ASSIGNED' | 'PAYMENT_RECEIVED' | 'PROMOTIONAL' | 'SYSTEM_ALERT';
+type NotificationEvent = 'BOOKING_CONFIRMED' | 'TECHNICIAN_ASSIGNED' | 'TECHNICIAN_ARRIVED' | 'SERVICE_STARTED' | 'SERVICE_COMPLETED' | 'BOOKING_CANCELLED' | 'NEW_JOB_ASSIGNED' | 'NEW_JOB_AVAILABLE' | 'PAYMENT_RECEIVED' | 'PROMOTIONAL' | 'SYSTEM_ALERT';
 
 interface SendNotificationParams {
   userId: string;
@@ -508,6 +508,12 @@ export async function notifyBookingEvent(
       type = 'order';
       actionUrl = `/provider/jobs/${bookingId}`;
       break;
+    case 'NEW_JOB_AVAILABLE':
+      title = '🚨 New Booking Available to Accept';
+      body = additionalInfo?.vehicle ? `New booking available to accept: ${additionalInfo.vehicle}. Tap to accept!` : 'A new booking is available in your area. Tap to accept!';
+      type = 'order';
+      actionUrl = '/provider/dashboard';
+      break;
     case 'TECHNICIAN_ARRIVED':
       title = 'Technician Arrived';
       body = 'Your technician has arrived at the service location.';
@@ -558,4 +564,39 @@ export async function notifyBookingEvent(
  */
 export function getVapidPublicKey(): string | null {
   return vapidPublicKey || null;
+}
+
+/**
+ * Notifies all active and online technicians that a new booking is available to accept
+ */
+export async function notifyActiveTechniciansNewBooking(bookingId: string, additionalInfo?: any) {
+  try {
+    const { data: providers } = await supabaseAdmin
+      .from('providers')
+      .select('id, phone')
+      .eq('status', 'active')
+      .neq('is_online', false);
+
+    if (!providers || providers.length === 0) return;
+
+    for (const provider of providers) {
+      notifyBookingEvent(provider.id, 'NEW_JOB_AVAILABLE', bookingId, additionalInfo);
+
+      const cleanPhone = (provider.phone || '').replace(/\D/g, '');
+      if (cleanPhone.length >= 10) {
+        const last10 = cleanPhone.slice(-10);
+        const { data: userRecord } = await supabaseAdmin
+          .from('users')
+          .select('id')
+          .ilike('phone', `%${last10}%`)
+          .maybeSingle();
+
+        if (userRecord && userRecord.id !== provider.id) {
+          notifyBookingEvent(userRecord.id, 'NEW_JOB_AVAILABLE', bookingId, additionalInfo);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Error notifying active technicians of available booking:', err);
+  }
 }

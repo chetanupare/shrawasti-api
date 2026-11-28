@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase";
-import { notifyBookingEvent } from "@/lib/notifications";
+import { notifyBookingEvent, notifyActiveTechniciansNewBooking } from "@/lib/notifications";
 
 /**
  * Checks if there is only 1 active & online technician available,
@@ -113,6 +113,17 @@ export async function autoAssignIfSingleTechnician(bookingId: string) {
         }
       } catch (notifErr) {
         console.warn("[AutoAssign notification error]:", notifErr);
+      }
+    } else if (providers.length > 1) {
+      // Multiple technicians available: notify all active technicians that a new booking is available to accept
+      try {
+        const vehicleInfo = [booking.vehicle_snapshot?.make, booking.vehicle_snapshot?.model].filter(Boolean).join(" ");
+        await notifyActiveTechniciansNewBooking(bookingId, {
+          vehicle: vehicleInfo,
+          bookingId,
+        });
+      } catch (broadcastErr) {
+        console.warn("[Broadcast available booking error]:", broadcastErr);
       }
     }
   } catch (err) {
