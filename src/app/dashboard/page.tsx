@@ -292,6 +292,7 @@ export default function AdminDashboard() {
     statusBreakdown: {},
   });
   const [bookings, setBookings] = useState<any[]>([]);
+  const [proofLightboxUrl, setProofLightboxUrl] = useState<string | null>(null);
   const [autoAcceptEnabled, setAutoAcceptEnabled] = useState<boolean>(true);
   const [savingAutoAccept, setSavingAutoAccept] = useState<boolean>(false);
   const [users, setUsers] = useState<any[]>([]);
@@ -1854,6 +1855,22 @@ export default function AdminDashboard() {
                                     </Table.Cell>
                                     <Table.Cell>
                                       <HStack gap="1">
+                                        {(b.serviceProof?.beforeImages?.length > 0 || b.serviceProof?.afterImages?.length > 0) && (
+                                          <Button
+                                            size="xs"
+                                            colorScheme="teal"
+                                            variant="subtle"
+                                            title="View Service Proof"
+                                            onClick={() => {
+                                              setEditingBooking(b);
+                                              setBookingStatusForm(b.status || "pending");
+                                              setBookingProviderForm(b.assignedProviderId || b.assigned_provider_id || "");
+                                              setShowBookingModal(true);
+                                            }}
+                                          >
+                                            <Eye size={12} />
+                                          </Button>
+                                        )}
                                         <Button
                                           size="xs"
                                           colorScheme="purple"
@@ -3404,6 +3421,64 @@ export default function AdminDashboard() {
               )}
             </Stack>
 
+            {(editingBooking.status === "completed" ||
+              editingBooking.serviceProof?.beforeImages?.length > 0 ||
+              editingBooking.serviceProof?.afterImages?.length > 0 ||
+              editingBooking.serviceProof?.serviceNotes) && (
+              <Box mt="4" p="3" borderRadius="xl" bg="#173528" border="1px solid" borderColor="#2C4A3C">
+                <Text fontSize="xs" color="#4ADE80" fontWeight="bold" mb="2">
+                  SERVICE PROOF
+                </Text>
+                {editingBooking.serviceProof?.serviceNotes && (
+                  <Text fontSize="13px" color="#E2E8F0" mb="3">
+                    Notes: {editingBooking.serviceProof.serviceNotes}
+                  </Text>
+                )}
+                <Grid templateColumns="repeat(2, 1fr)" gap="3">
+                  <Box>
+                    <Text fontSize="11px" color="#94A3B8" mb="1">Before Wash</Text>
+                    {editingBooking.serviceProof?.beforeImages?.[0] ? (
+                      <img
+                        src={editingBooking.serviceProof.beforeImages[0]}
+                        alt="Before wash"
+                        onClick={() => setProofLightboxUrl(editingBooking.serviceProof.beforeImages[0])}
+                        style={{
+                          width: "100%",
+                          height: "130px",
+                          objectFit: "cover",
+                          borderRadius: "10px",
+                          cursor: "pointer",
+                          border: "1px solid rgba(255,255,255,0.15)",
+                        }}
+                      />
+                    ) : (
+                      <Text fontSize="12px" color="#94A3B8">No before photo</Text>
+                    )}
+                  </Box>
+                  <Box>
+                    <Text fontSize="11px" color="#94A3B8" mb="1">After Wash</Text>
+                    {editingBooking.serviceProof?.afterImages?.[0] ? (
+                      <img
+                        src={editingBooking.serviceProof.afterImages[0]}
+                        alt="After wash"
+                        onClick={() => setProofLightboxUrl(editingBooking.serviceProof.afterImages[0])}
+                        style={{
+                          width: "100%",
+                          height: "130px",
+                          objectFit: "cover",
+                          borderRadius: "10px",
+                          cursor: "pointer",
+                          border: "1px solid rgba(255,255,255,0.15)",
+                        }}
+                      />
+                    ) : (
+                      <Text fontSize="12px" color="#94A3B8">No after photo</Text>
+                    )}
+                  </Box>
+                </Grid>
+              </Box>
+            )}
+
             <Stack gap="4" mt="4">
               <Box>
                 <Text fontSize="xs" color="gray.300" mb="2" fontWeight="bold">Update Status:</Text>
@@ -3447,6 +3522,25 @@ export default function AdminDashboard() {
               </Flex>
             </Stack>
           </Box>
+        </Flex>
+      )}
+
+      {proofLightboxUrl && (
+        <Flex
+          position="fixed"
+          inset="0"
+          bg="blackAlpha.900"
+          zIndex="1200"
+          alignItems="center"
+          justifyContent="center"
+          p="4"
+          onClick={() => setProofLightboxUrl(null)}
+        >
+          <img
+            src={proofLightboxUrl}
+            alt="Service proof fullscreen"
+            style={{ maxWidth: "95vw", maxHeight: "90vh", borderRadius: "12px", objectFit: "contain" }}
+          />
         </Flex>
       )}
 

@@ -76,6 +76,7 @@ export async function GET(request: Request) {
         discount: b.discount,
         total: b.total || b.total_amount,
         status: b.status,
+        serviceProof: b.service_proof || null,
         cancellationReason: b.cancellation_reason,
         cancelledAt: b.cancelled_at,
         createdAt: b.created_at,
