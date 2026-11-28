@@ -56,6 +56,8 @@ import {
   Bell,
   Percent,
   LogOut,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 
 const BODY_PRICE_FIELDS = [
@@ -129,6 +131,57 @@ function blankServiceForm() {
   };
 }
 
+function playBookingSound() {
+  try {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+    const ctx = new AudioContextClass();
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+
+    const now = ctx.currentTime;
+
+    // Chime Note 1 (587.33 Hz - D5)
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.type = "sine";
+    osc1.frequency.setValueAtTime(587.33, now);
+    gain1.gain.setValueAtTime(0.28, now);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.4);
+
+    // Chime Note 2 (880.00 Hz - A5)
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(880.00, now + 0.12);
+    gain2.gain.setValueAtTime(0.32, now + 0.12);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+    osc2.start(now + 0.12);
+    osc2.stop(now + 0.6);
+
+    // Chime Note 3 Sparkle (1174.66 Hz - D6)
+    const osc3 = ctx.createOscillator();
+    const gain3 = ctx.createGain();
+    osc3.type = "sine";
+    osc3.frequency.setValueAtTime(1174.66, now + 0.25);
+    gain3.gain.setValueAtTime(0.38, now + 0.25);
+    gain3.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+    osc3.connect(gain3);
+    gain3.connect(ctx.destination);
+    osc3.start(now + 0.25);
+    osc3.stop(now + 0.95);
+  } catch (err) {
+    console.warn("Could not play booking sound:", err);
+  }
+}
+
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<
     | "overview"
@@ -169,6 +222,45 @@ export default function AdminDashboard() {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [copiedJson, setCopiedJson] = useState(false);
+
+  // Sound Notification States
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const soundEnabledRef = React.useRef(true);
+  const knownBookingIdsRef = React.useRef<Set<string>>(new Set());
+  const initialLoadDoneRef = React.useRef(false);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    const saved = typeof window !== "undefined" ? localStorage.getItem("shrawasti_admin_sound") : null;
+    if (saved === "false") {
+      setSoundEnabled(false);
+      soundEnabledRef.current = false;
+    }
+  }, []);
+
+  // Unlock browser audio context on first click/tap
+  useEffect(() => {
+    const unlockAudio = () => {
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          ctx.resume().then(() => ctx.close()).catch(() => {});
+        }
+      } catch {}
+      window.removeEventListener("click", unlockAudio);
+      window.removeEventListener("touchstart", unlockAudio);
+    };
+    window.addEventListener("click", unlockAudio, { once: true });
+    window.addEventListener("touchstart", unlockAudio, { once: true });
+    return () => {
+      window.removeEventListener("click", unlockAudio);
+      window.removeEventListener("touchstart", unlockAudio);
+    };
+  }, []);
 
   // Data states
   const [stats, setStats] = useState<any>({
@@ -275,7 +367,33 @@ export default function AdminDashboard() {
 
       if (statsRes.success) setStats(statsRes.stats);
 
-      setBookings(Array.isArray(bookingsRes) ? bookingsRes : bookingsRes.bookings || []);
+      const nextBookings = Array.isArray(bookingsRes) ? bookingsRes : bookingsRes.bookings || [];
+      if (!initialLoadDoneRef.current) {
+        nextBookings.forEach((b: any) => {
+          if (b.id) knownBookingIdsRef.current.add(b.id);
+        });
+        initialLoadDoneRef.current = true;
+      } else {
+        let hasNew = false;
+        let latestNewBooking: any = null;
+        for (const b of nextBookings) {
+          if (b.id && !knownBookingIdsRef.current.has(b.id)) {
+            hasNew = true;
+            latestNewBooking = b;
+            knownBookingIdsRef.current.add(b.id);
+          }
+        }
+        if (hasNew) {
+          if (soundEnabledRef.current) {
+            playBookingSound();
+          }
+          const v = latestNewBooking?.vehicleSnapshot || latestNewBooking?.vehicle_snapshot;
+          const vehicle = [v?.make, v?.model].filter(Boolean).join(" ") || "New booking";
+          showToast(`🔔 New Booking: ${vehicle} (₹${latestNewBooking?.total || 0})`);
+        }
+      }
+
+      setBookings(nextBookings);
       setUsers(Array.isArray(usersRes) ? usersRes : usersRes.users || []);
       setProviders(Array.isArray(providersRes) ? providersRes : providersRes.providers || []);
       setServices(Array.isArray(servicesRes) ? servicesRes : servicesRes.services || []);
@@ -314,7 +432,33 @@ export default function AdminDashboard() {
     const interval = setInterval(() => {
       if (!authChecking) fetchAllData();
     }, 5000);
-    return () => clearInterval(interval);
+
+    // Supabase Realtime channel for instant new booking detection
+    const channel = supabase
+      .channel("admin-realtime-bookings")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "bookings" },
+        (payload) => {
+          const newId = payload.new?.id;
+          if (newId && !knownBookingIdsRef.current.has(newId)) {
+            knownBookingIdsRef.current.add(newId);
+            if (soundEnabledRef.current) {
+              playBookingSound();
+            }
+            const v = payload.new?.vehicle_snapshot;
+            const vehicle = [v?.make, v?.model].filter(Boolean).join(" ") || "New booking";
+            showToast(`🔔 New Booking: ${vehicle} (₹${payload.new?.total || 0})`);
+            fetchAllData();
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
   }, [authChecking, router]);
 
   const handleLogout = async () => {
@@ -1160,21 +1304,55 @@ export default function AdminDashboard() {
               )}
             </HStack>
 
-            <Button
-              onClick={() => fetchAllData(true)}
-              size="sm"
-              variant="outline"
-              borderColor="rgba(200, 230, 210, 0.24)"
-              color="#F4FBF6"
-              _hover={{ bg: "whiteAlpha.200", color: "white" }}
-              borderRadius="lg"
-              px={{ base: "2", md: "3" }}
-              h="44px"
-              flexShrink="0"
-            >
-              <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
-              <Text display={{ base: "none", md: "inline" }} ml="2">Refresh</Text>
-            </Button>
+            <HStack gap="2">
+              <Button
+                onClick={() => {
+                  const next = !soundEnabled;
+                  setSoundEnabled(next);
+                  if (typeof window !== "undefined") {
+                    localStorage.setItem("shrawasti_admin_sound", next ? "true" : "false");
+                  }
+                  if (next) {
+                    playBookingSound();
+                    showToast("🔔 Sound notifications enabled (sample chime played)");
+                  } else {
+                    showToast("🔕 Sound notifications muted");
+                  }
+                }}
+                size="sm"
+                variant="outline"
+                borderColor={soundEnabled ? "rgba(74, 222, 128, 0.45)" : "rgba(200, 230, 210, 0.24)"}
+                bg={soundEnabled ? "rgba(34, 197, 94, 0.16)" : "transparent"}
+                color={soundEnabled ? "#86EFAC" : "#94A3B8"}
+                _hover={{ bg: soundEnabled ? "rgba(34, 197, 94, 0.25)" : "whiteAlpha.200" }}
+                borderRadius="lg"
+                px={{ base: "2", md: "3" }}
+                h="44px"
+                flexShrink="0"
+                title={soundEnabled ? "Sound alert is ON. Click to mute or test sound." : "Sound alert is MUTED. Click to enable."}
+              >
+                {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                <Text display={{ base: "none", md: "inline" }} ml="2">
+                  {soundEnabled ? "Sound ON" : "Sound Muted"}
+                </Text>
+              </Button>
+
+              <Button
+                onClick={() => fetchAllData(true)}
+                size="sm"
+                variant="outline"
+                borderColor="rgba(200, 230, 210, 0.24)"
+                color="#F4FBF6"
+                _hover={{ bg: "whiteAlpha.200", color: "white" }}
+                borderRadius="lg"
+                px={{ base: "2", md: "3" }}
+                h="44px"
+                flexShrink="0"
+              >
+                <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
+                <Text display={{ base: "none", md: "inline" }} ml="2">Refresh</Text>
+              </Button>
+            </HStack>
           </Flex>
 
           {/* Mobile Global Search Bar */}

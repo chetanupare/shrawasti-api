@@ -125,6 +125,8 @@ export async function POST(request: Request) {
       if (booking.status === "pending") {
         const { notifyBookingEvent } = require("@/lib/notifications");
         notifyBookingEvent(paymentRecord.user_id, 'BOOKING_CONFIRMED', paymentRecord.booking_id);
+        const { scheduleAutoAssign } = require("@/lib/autoAssign");
+        scheduleAutoAssign(paymentRecord.booking_id);
       }
     }
     

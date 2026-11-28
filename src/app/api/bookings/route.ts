@@ -339,6 +339,8 @@ export async function POST(request: Request) {
     if (initialStatus === "confirmed") {
       const { notifyBookingEvent } = require("@/lib/notifications");
       notifyBookingEvent(trueUserId, "BOOKING_CONFIRMED", savedBooking.id);
+      const { scheduleAutoAssign } = require("@/lib/autoAssign");
+      scheduleAutoAssign(savedBooking.id);
     }
 
     let razorpayOrder = null;

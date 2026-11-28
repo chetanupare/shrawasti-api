@@ -504,8 +504,9 @@ export async function notifyBookingEvent(
       break;
     case 'NEW_JOB_ASSIGNED':
       title = 'New Job Assigned';
-      body = 'You have been assigned a new service booking.';
+      body = additionalInfo?.vehicle ? `New job assigned: ${additionalInfo.vehicle}` : 'You have been assigned a new service booking.';
       type = 'order';
+      actionUrl = `/provider/jobs/${bookingId}`;
       break;
     case 'TECHNICIAN_ARRIVED':
       title = 'Technician Arrived';

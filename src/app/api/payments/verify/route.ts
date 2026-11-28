@@ -100,6 +100,8 @@ export async function POST(request: Request) {
 
     if (booking.status === "pending") {
       notifyBookingEvent(updatedBooking.user_id, "BOOKING_CONFIRMED", bookingId);
+      const { scheduleAutoAssign } = require("@/lib/autoAssign");
+      scheduleAutoAssign(bookingId);
     }
 
     return NextResponse.json({
