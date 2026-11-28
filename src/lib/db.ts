@@ -1,6 +1,6 @@
 // @ts-ignore
 import { Pool } from 'pg';
-import { supabase } from '@/lib/supabase';
+import { supabaseAdmin } from '@/lib/supabase';
 
 const dbUrl = process.env.DATABASE_URL || "";
 
@@ -38,29 +38,30 @@ export async function queryProviderByPhoneOrId(providerIdOrPhone: string) {
     console.warn('[queryProviderByPhoneOrId Pool Error]:', err?.message || err);
   }
 
-  // 2. Supabase client fallback with .in() array and .ilike()
+  // 2. Supabase admin client fallback with .in() array and .ilike()
   try {
     if (isUuid) {
-      const { data } = await supabase.from('providers').select('*').eq('id', providerIdOrPhone).maybeSingle();
+      const { data } = await supabaseAdmin.from('providers').select('*').eq('id', providerIdOrPhone).maybeSingle();
       if (data) return data;
     }
 
     if (last10.length === 10) {
       const p1 = `+91 ${last10.slice(0, 5)} ${last10.slice(5)}`;
       const p2 = `+91${last10}`;
-      const p3 = last10;
+      const p3 = `+91 ${last10}`;
+      const p4 = last10;
 
       // Try exact array match
-      const { data: inData } = await supabase
+      const { data: inData } = await supabaseAdmin
         .from('providers')
         .select('*')
-        .in('phone', [p1, p2, p3])
+        .in('phone', [p1, p2, p3, p4])
         .maybeSingle();
       if (inData) return inData;
 
       // Try substring match on last 5 digits
       const last5 = last10.slice(-5);
-      const { data: ilikeData } = await supabase
+      const { data: ilikeData } = await supabaseAdmin
         .from('providers')
         .select('*')
         .ilike('phone', `%${last5}%`)
