@@ -131,52 +131,71 @@ function blankServiceForm() {
   };
 }
 
-function playBookingSound() {
+let activeAudioCtx: AudioContext | null = null;
+
+function stopBookingSound() {
+  if (activeAudioCtx) {
+    try {
+      activeAudioCtx.close();
+    } catch {}
+    activeAudioCtx = null;
+  }
+}
+
+function playBookingSound(repeatCount = 5) {
   try {
+    stopBookingSound();
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return;
     const ctx = new AudioContextClass();
+    activeAudioCtx = ctx;
+
     if (ctx.state === "suspended") {
       ctx.resume().catch(() => {});
     }
 
     const now = ctx.currentTime;
+    const interval = 1.15; // 1.15s interval between each chime loop
 
-    // Chime Note 1 (587.33 Hz - D5)
-    const osc1 = ctx.createOscillator();
-    const gain1 = ctx.createGain();
-    osc1.type = "sine";
-    osc1.frequency.setValueAtTime(587.33, now);
-    gain1.gain.setValueAtTime(0.28, now);
-    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-    osc1.connect(gain1);
-    gain1.connect(ctx.destination);
-    osc1.start(now);
-    osc1.stop(now + 0.4);
+    for (let i = 0; i < repeatCount; i++) {
+      const t = now + (i * interval);
 
-    // Chime Note 2 (880.00 Hz - A5)
-    const osc2 = ctx.createOscillator();
-    const gain2 = ctx.createGain();
-    osc2.type = "sine";
-    osc2.frequency.setValueAtTime(880.00, now + 0.12);
-    gain2.gain.setValueAtTime(0.32, now + 0.12);
-    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-    osc2.connect(gain2);
-    gain2.connect(ctx.destination);
-    osc2.start(now + 0.12);
-    osc2.stop(now + 0.6);
+      // Chime Note 1 (587.33 Hz - D5)
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = "sine";
+      osc1.frequency.setValueAtTime(587.33, t);
+      gain1.gain.setValueAtTime(0.28, t);
+      gain1.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(t);
+      osc1.stop(t + 0.38);
 
-    // Chime Note 3 Sparkle (1174.66 Hz - D6)
-    const osc3 = ctx.createOscillator();
-    const gain3 = ctx.createGain();
-    osc3.type = "sine";
-    osc3.frequency.setValueAtTime(1174.66, now + 0.25);
-    gain3.gain.setValueAtTime(0.38, now + 0.25);
-    gain3.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
-    osc3.connect(gain3);
-    gain3.connect(ctx.destination);
-    osc3.start(now + 0.25);
-    osc3.stop(now + 0.95);
+      // Chime Note 2 (880.00 Hz - A5)
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(880.00, t + 0.12);
+      gain2.gain.setValueAtTime(0.32, t + 0.12);
+      gain2.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+      osc2.start(t + 0.12);
+      osc2.stop(t + 0.55);
+
+      // Chime Note 3 Sparkle (1174.66 Hz - D6)
+      const osc3 = ctx.createOscillator();
+      const gain3 = ctx.createGain();
+      osc3.type = "sine";
+      osc3.frequency.setValueAtTime(1174.66, t + 0.24);
+      gain3.gain.setValueAtTime(0.38, t + 0.24);
+      gain3.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+      osc3.connect(gain3);
+      gain3.connect(ctx.destination);
+      osc3.start(t + 0.24);
+      osc3.stop(t + 0.95);
+    }
   } catch (err) {
     console.warn("Could not play booking sound:", err);
   }
@@ -1313,10 +1332,11 @@ export default function AdminDashboard() {
                     localStorage.setItem("shrawasti_admin_sound", next ? "true" : "false");
                   }
                   if (next) {
-                    playBookingSound();
-                    showToast("🔔 Sound notifications enabled (sample chime played)");
+                    playBookingSound(2);
+                    showToast("🔔 Sound alert enabled (playing 2 test chimes)");
                   } else {
-                    showToast("🔕 Sound notifications muted");
+                    stopBookingSound();
+                    showToast("🔕 Sound alert muted");
                   }
                 }}
                 size="sm"
