@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { authFetch } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
+import ProvidersLiveMap from "@/components/ProvidersLiveMap";
 import {
   Box,
   Flex,
@@ -2005,6 +2006,11 @@ export default function AdminDashboard() {
                         <Plus size={14} style={{ marginRight: "4px" }} /> Register
                       </Button>
                     </Flex>
+
+                    <ProvidersLiveMap
+                      providers={filteredProviders}
+                      onRefresh={() => fetchAllData(true)}
+                    />
 
                     <Grid templateColumns={{ base: "1fr", sm: "repeat(2, 1fr)", md: "repeat(3, 1fr)" }} gap="4">
                       {filteredProviders.map((p) => (

@@ -34,6 +34,11 @@ export async function GET(request: Request) {
       totalJobs: p.total_jobs || 0,
       isOnline: p.is_online ?? true,
       status: p.status || "active",
+      currentLat: p.current_lat != null ? Number(p.current_lat) : null,
+      currentLng: p.current_lng != null ? Number(p.current_lng) : null,
+      heading: p.heading != null ? Number(p.heading) : null,
+      speed: p.speed != null ? Number(p.speed) : null,
+      updatedAt: p.updated_at || null,
       createdAt: p.created_at,
     }));
 
