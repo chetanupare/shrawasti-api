@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/auth';
 import { retryPendingDeliveries } from '@/lib/notifications';
 
-export async function POST(request: Request) {
+async function handleRetry(request: Request) {
   try {
     const cronSecret = process.env.CRON_SECRET;
     const authHeader = request.headers.get('Authorization');
@@ -20,4 +20,13 @@ export async function POST(request: Request) {
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Retry failed' }, { status: 500 });
   }
+}
+
+// Vercel Cron invokes routes via GET with Authorization: Bearer $CRON_SECRET
+export async function GET(request: Request) {
+  return handleRetry(request);
+}
+
+export async function POST(request: Request) {
+  return handleRetry(request);
 }

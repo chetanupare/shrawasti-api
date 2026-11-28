@@ -367,6 +367,21 @@ export async function retryPendingDeliveries(limit = 25) {
   let sentCount = 0;
   let failedCount = 0;
   for (const row of rows) {
+    // Atomically claim the row so concurrent cron executions cannot process the same delivery
+    const { data: claimed } = await supabaseAdmin
+      .from('notification_deliveries')
+      .update({
+        next_retry_at: new Date(Date.now() + 5 * 60_000).toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', row.id)
+      .in('status', ['failed', 'pending'])
+      .lte('next_retry_at', nowIso)
+      .select('id')
+      .maybeSingle();
+
+    if (!claimed) continue;
+
     const p = row.payload || {};
     const result: any = await sendWebPushNotification({
       userId: row.user_id,

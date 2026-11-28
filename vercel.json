@@ -2,5 +2,11 @@
   "framework": "nextjs",
   "regions": ["bom1"],
   "buildCommand": "npm install && next build",
-  "installCommand": "npm install"
+  "installCommand": "npm install",
+  "crons": [
+    {
+      "path": "/api/notifications/retry",
+      "schedule": "*/5 * * * *"
+    }
+  ]
 }
