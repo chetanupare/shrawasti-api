@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
-import { requireAuthenticatedUser } from "@/lib/auth";
+import { requireAuthenticatedUser, requireProviderUser } from "@/lib/auth";
+import { notifyBookingEvent, notifyProviderIds } from "@/lib/notifications";
 
 const ACTIVE = new Set(["accepted", "assigned", "arrived", "in_progress"]);
 
@@ -9,8 +10,21 @@ async function loadBooking(id: string) {
   return { booking: data, error };
 }
 
-function canAccess(booking: { user_id: string; assigned_provider_id: string | null }, userId: string) {
-  return booking.user_id === userId || booking.assigned_provider_id === userId;
+async function canAccessBookingChat(
+  booking: { user_id: string; assigned_provider_id: string | null },
+  userId: string,
+  request: Request
+) {
+  if (booking.user_id === userId || booking.assigned_provider_id === userId) {
+    return { allowed: true, isProvider: booking.assigned_provider_id === userId };
+  }
+  if (booking.assigned_provider_id) {
+    const { provider } = await requireProviderUser(request);
+    if (provider && provider.id === booking.assigned_provider_id) {
+      return { allowed: true, isProvider: true };
+    }
+  }
+  return { allowed: false, isProvider: false };
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -21,7 +35,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const { id } = await params;
     const { booking, error } = await loadBooking(id);
     if (error || !booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
-    if (!canAccess(booking, user.id)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const access = await canAccessBookingChat(booking, user.id, request);
+    if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const { data, error: readError } = await supabaseAdmin
       .from("booking_messages")
@@ -54,7 +69,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const { id } = await params;
     const { booking, error } = await loadBooking(id);
     if (error || !booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
-    if (!canAccess(booking, user.id)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const access = await canAccessBookingChat(booking, user.id, request);
+    if (!access.allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     if (!ACTIVE.has(booking.status)) return NextResponse.json({ error: "Chat is open only during an active job" }, { status: 409 });
 
     const payload = await request.json().catch(() => ({}));
@@ -68,6 +84,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .single();
 
     if (writeError || !data) return NextResponse.json({ error: writeError?.message || "Could not save message" }, { status: 500 });
+
+    try {
+      const preview = body.length > 90 ? `${body.slice(0, 87)}...` : body;
+      if (access.isProvider && booking.user_id) {
+        await notifyBookingEvent(booking.user_id, "SYSTEM_ALERT", id, {
+          title: "New message from technician",
+          body: preview,
+          actionUrl: `/bookings/${id}`,
+        });
+      } else if (!access.isProvider && booking.assigned_provider_id) {
+        await notifyProviderIds(booking.assigned_provider_id, "SYSTEM_ALERT", id, {
+          title: "New message from customer",
+          body: preview,
+          actionUrl: `/provider/jobs/${id}`,
+        });
+      }
+    } catch (notifErr) {
+      console.warn("[Chat notification error]:", notifErr);
+    }
 
     return NextResponse.json({
       message: {
