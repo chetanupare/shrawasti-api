@@ -11,6 +11,13 @@ export const FAST2SMS_CONFIG = {
   SENDER_NUMBER: process.env.FAST2SMS_SENDER_NUMBER || "+919168143290",
 };
 
+// Configuration for booking confirmation WhatsApp template (keep OTP config separate)
+export const FAST2SMS_BOOKING_CONFIG = {
+  MESSAGE_ID: process.env.FAST2SMS_BOOKING_MESSAGE_ID || "49359",
+  SENDER_NUMBER: process.env.FAST2SMS_BOOKING_SENDER_NUMBER || "+917350546567",
+  PHONE_NUMBER_ID: process.env.FAST2SMS_BOOKING_PHONE_NUMBER_ID || "",
+};
+
 // Generate 6-digit OTP
 export function generateOTP(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -159,4 +166,128 @@ export async function sendWhatsAppOTP(phoneNumber: string, otp: string): Promise
     };
   }
 }
+
+function formatIndianPhone10(phoneNumber: string): string {
+  const digits = String(phoneNumber || "").replace(/\D/g, "");
+  if (digits.length < 10) return "";
+  return digits.slice(-10);
+}
+
+function sanitizeTemplateVar(value: string | null | undefined, fallback: string, maxLen = 120): string {
+  const cleaned = String(value || "")
+    .replace(/\|/g, ",")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return fallback;
+  return cleaned.length > maxLen ? `${cleaned.slice(0, maxLen - 1)}…` : cleaned;
+}
+
+/**
+ * Read runtime WhatsApp booking notification flag & template message_id from app_settings.
+ */
+export async function getBookingWhatsAppSettings(): Promise<{
+  enabled: boolean;
+  messageId: string;
+}> {
+  const defaultMessageId = FAST2SMS_BOOKING_CONFIG.MESSAGE_ID;
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('app_settings')
+      .select('key, value')
+      .in('key', ['whatsapp_booking_enabled', 'whatsapp_booking_message_id']);
+
+    if (error || !data) {
+      return { enabled: true, messageId: defaultMessageId };
+    }
+
+    const byKey = new Map<string, unknown>(data.map((row: any) => [row.key, row.value]));
+    const rawEnabled = byKey.get('whatsapp_booking_enabled');
+    const rawMessageId = byKey.get('whatsapp_booking_message_id');
+
+    const enabled = rawEnabled === undefined || rawEnabled === null ? true : Boolean(rawEnabled);
+    const messageId =
+      typeof rawMessageId === 'string' && rawMessageId.trim()
+        ? rawMessageId.trim()
+        : defaultMessageId;
+
+    return { enabled, messageId };
+  } catch {
+    return { enabled: true, messageId: defaultMessageId };
+  }
+}
+
+/**
+ * Send new booking confirmation via Fast2SMS WhatsApp template `booking` (default message_id=49359, sender=+917350546567).
+ * Template variables: {{name}} | {{time}} | {{location}}
+ */
+export async function sendWhatsAppBookingConfirmation(params: {
+  phoneNumber: string;
+  customerName?: string | null;
+  scheduleTime?: string | null;
+  location?: string | null;
+}): Promise<{ success: boolean; message: string }> {
+  try {
+    const settings = await getBookingWhatsAppSettings();
+    if (!settings.enabled) {
+      console.log('[Fast2SMS Booking] Disabled via admin settings; skipping WhatsApp notification.');
+      return { success: false, message: 'WhatsApp booking notifications disabled in admin settings' };
+    }
+
+    if (!FAST2SMS_CONFIG.API_KEY) {
+      console.warn('[Fast2SMS Booking] FAST2SMS_API_KEY is not configured; skipping WhatsApp notification.');
+      return { success: false, message: 'FAST2SMS_API_KEY not configured' };
+    }
+
+    const formattedPhone = formatIndianPhone10(params.phoneNumber);
+    if (!formattedPhone) {
+      console.warn('[Fast2SMS Booking] Invalid customer phone number; skipping WhatsApp notification.');
+      return { success: false, message: 'Invalid phone number' };
+    }
+
+    const nameVar = sanitizeTemplateVar(params.customerName, 'Customer', 60);
+    const timeVar = sanitizeTemplateVar(params.scheduleTime, 'Scheduled slot', 80);
+    const locationVar = sanitizeTemplateVar(params.location, 'Your saved address', 140);
+    const variablesValues = `${nameVar}|${timeVar}|${locationVar}`;
+
+    const url = new URL('https://www.fast2sms.com/dev/whatsapp');
+    url.searchParams.append('message_id', settings.messageId);
+    if (FAST2SMS_BOOKING_CONFIG.PHONE_NUMBER_ID) {
+      url.searchParams.append('phone_number_id', FAST2SMS_BOOKING_CONFIG.PHONE_NUMBER_ID);
+    }
+    url.searchParams.append('numbers', formattedPhone);
+    url.searchParams.append('variables_values', variablesValues);
+
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers: {
+        'Authorization': FAST2SMS_CONFIG.API_KEY,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    const result = await response.json();
+    const isSuccess = result?.return === true || result?.status === true;
+    if (isSuccess) {
+      console.log(`[Fast2SMS Booking] WhatsApp confirmation sent (message_id=${FAST2SMS_BOOKING_CONFIG.MESSAGE_ID})`);
+      return { success: true, message: 'Booking confirmation sent via WhatsApp' };
+    }
+
+    const errorMsg = Array.isArray(result?.message)
+      ? result.message.join(', ')
+      : (result?.message || 'Failed to send booking WhatsApp message');
+    console.warn('[Fast2SMS Booking] API returned failure:', errorMsg, 'code:', result?.error_code);
+    return {
+      success: false,
+      message: `${errorMsg} (Code: ${result?.error_code || 'unknown'})`,
+    };
+  } catch (error: any) {
+    console.warn('[Fast2SMS Booking] Error sending WhatsApp confirmation:', error?.message || error);
+    return {
+      success: false,
+      message: error?.message || 'Failed to send booking WhatsApp message',
+    };
+  }
+}
+
 

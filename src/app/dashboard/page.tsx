@@ -295,6 +295,9 @@ export default function AdminDashboard() {
   const [proofLightboxUrl, setProofLightboxUrl] = useState<string | null>(null);
   const [autoAcceptEnabled, setAutoAcceptEnabled] = useState<boolean>(true);
   const [savingAutoAccept, setSavingAutoAccept] = useState<boolean>(false);
+  const [whatsappBookingEnabled, setWhatsappBookingEnabled] = useState<boolean>(true);
+  const [whatsappBookingMessageId, setWhatsappBookingMessageId] = useState<string>("49359");
+  const [savingWhatsappBooking, setSavingWhatsappBooking] = useState<boolean>(false);
   const [users, setUsers] = useState<any[]>([]);
   const [providers, setProviders] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
@@ -431,6 +434,12 @@ export default function AdminDashboard() {
       setDeviceTokens(Array.isArray(notifsRes?.deviceTokens) ? notifsRes.deviceTokens : []);
       if (typeof settingsRes?.autoAcceptEnabled === "boolean") {
         setAutoAcceptEnabled(settingsRes.autoAcceptEnabled);
+      }
+      if (typeof settingsRes?.whatsappBookingEnabled === "boolean") {
+        setWhatsappBookingEnabled(settingsRes.whatsappBookingEnabled);
+      }
+      if (typeof settingsRes?.whatsappBookingMessageId === "string" && settingsRes.whatsappBookingMessageId.trim()) {
+        setWhatsappBookingMessageId(settingsRes.whatsappBookingMessageId.trim());
       }
       setBroadcastHistory(Array.isArray(notifsRes?.history) ? notifsRes.history : []);
 
@@ -1482,6 +1491,111 @@ export default function AdminDashboard() {
                             ? "Turn OFF"
                             : "Turn ON"}
                         </Button>
+                      </Flex>
+                    </Card.Root>
+
+                    {/* WhatsApp Booking Confirmation Setting */}
+                    <Card.Root
+                      bg="#173528"
+                      borderColor="#2C4A3C"
+                      borderWidth="1px"
+                      borderRadius="xl"
+                      p="4"
+                    >
+                      <Flex justify="space-between" align="center" wrap="wrap" gap="3">
+                        <Box>
+                          <HStack gap="2" mb="1">
+                            <Text fontSize="14px" fontWeight="700" color="#FFFFFF">
+                              WhatsApp Booking Confirmation (Fast2SMS)
+                            </Text>
+                            <ChakraBadge
+                              colorPalette={whatsappBookingEnabled ? "green" : "orange"}
+                              variant="solid"
+                            >
+                              {whatsappBookingEnabled ? "ON" : "OFF"}
+                            </ChakraBadge>
+                          </HStack>
+                          <Text fontSize="12px" color="#C5D0DC">
+                            {whatsappBookingEnabled
+                              ? `Sending booking confirmation on WhatsApp (Template ID: ${whatsappBookingMessageId || "49359"}, Sender: +917350546567). OTP remains always active.`
+                              : "Paused: new booking WhatsApp messages are disabled. OTP remains active."}
+                          </Text>
+                        </Box>
+                        <HStack gap="2" wrap="wrap">
+                          <Input
+                            size="sm"
+                            w="120px"
+                            bg="#0F241B"
+                            borderColor="#2C4A3C"
+                            color="#FFFFFF"
+                            placeholder="Message ID"
+                            value={whatsappBookingMessageId}
+                            onChange={(e) => setWhatsappBookingMessageId(e.target.value)}
+                          />
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            borderColor="#2C4A3C"
+                            color="#FFFFFF"
+                            disabled={savingWhatsappBooking}
+                            onClick={async () => {
+                              const trimmed = whatsappBookingMessageId.trim();
+                              if (!trimmed) {
+                                showToast("Template Message ID cannot be empty");
+                                return;
+                              }
+                              setSavingWhatsappBooking(true);
+                              try {
+                                const res = await authFetch("/api/admin/settings", {
+                                  method: "PUT",
+                                  body: JSON.stringify({ whatsappBookingMessageId: trimmed }),
+                                });
+                                const data = await res.json();
+                                if (!res.ok) throw new Error(data.error || "Failed to save");
+                                setWhatsappBookingMessageId(data.whatsappBookingMessageId || trimmed);
+                                showToast(`WhatsApp booking template ID saved (${data.whatsappBookingMessageId || trimmed})`);
+                              } catch (err: any) {
+                                showToast(err.message || "Failed to save template ID");
+                              } finally {
+                                setSavingWhatsappBooking(false);
+                              }
+                            }}
+                          >
+                            Save ID
+                          </Button>
+                          <Button
+                            size="sm"
+                            bg={whatsappBookingEnabled ? "#B91C1C" : "#1A6B3C"}
+                            color="#FFFFFF"
+                            disabled={savingWhatsappBooking}
+                            onClick={async () => {
+                              setSavingWhatsappBooking(true);
+                              try {
+                                const next = !whatsappBookingEnabled;
+                                const res = await authFetch("/api/admin/settings", {
+                                  method: "PUT",
+                                  body: JSON.stringify({ whatsappBookingEnabled: next }),
+                                });
+                                const data = await res.json();
+                                if (!res.ok) throw new Error(data.error || "Failed to update");
+                                setWhatsappBookingEnabled(Boolean(data.whatsappBookingEnabled));
+                                showToast(
+                                  `WhatsApp booking alerts turned ${data.whatsappBookingEnabled ? "ON" : "OFF"}`
+                                );
+                              } catch (err: any) {
+                                showToast(err.message || "Failed to update WhatsApp setting");
+                              } finally {
+                                setSavingWhatsappBooking(false);
+                              }
+                            }}
+                          >
+                            {savingWhatsappBooking
+                              ? "Saving..."
+                              : whatsappBookingEnabled
+                              ? "Turn OFF"
+                              : "Turn ON"}
+                          </Button>
+                        </HStack>
                       </Flex>
                     </Card.Root>
 

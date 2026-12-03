@@ -2,6 +2,7 @@ import { Expo } from 'expo-server-sdk';
 import * as webPush from 'web-push';
 import { supabaseAdmin } from './supabase';
 import { getFcmConfigFromEnv, sendSingleFcmMessage } from './fcm';
+import { sendWhatsAppBookingConfirmation } from './fast2sms';
 
 const expo = new Expo();
 const pwaOrigin = (process.env.PWA_ORIGIN || 'https://app.shrawasticare.com').replace(/\/$/, '');
@@ -867,7 +868,23 @@ export async function notifyBookingEvent(
       break;
   }
 
-  await sendToUser({
+  let alreadyConfirmed = false;
+  if (event === 'BOOKING_CONFIRMED') {
+    try {
+      const { data: existingConfirmed } = await supabaseAdmin
+        .from('notifications')
+        .select('id')
+        .eq('user_id', userId)
+        .contains('data', { type: 'BOOKING_CONFIRMED', bookingId })
+        .limit(1)
+        .maybeSingle();
+      alreadyConfirmed = Boolean(existingConfirmed?.id);
+    } catch {
+      alreadyConfirmed = false;
+    }
+  }
+
+  const sendPushPromise = sendToUser({
     userId,
     title,
     body,
@@ -876,6 +893,45 @@ export async function notifyBookingEvent(
     actionUrl,
     idempotencyKey: additionalInfo?.idempotencyKey,
   });
+
+  if (event === 'BOOKING_CONFIRMED' && !alreadyConfirmed) {
+    const sendWhatsAppPromise = (async () => {
+      try {
+        const [{ data: userRow }, { data: bookingRow }] = await Promise.all([
+          supabaseAdmin.from('users').select('name, phone').eq('id', userId).maybeSingle(),
+          supabaseAdmin
+            .from('bookings')
+            .select('schedule_date, schedule_time, location_snapshot')
+            .eq('id', bookingId)
+            .maybeSingle(),
+        ]);
+
+        const loc = (bookingRow?.location_snapshot || {}) as Record<string, any>;
+        const phoneNumber = String(userRow?.phone || loc.contactPhone || loc.phone || '').trim();
+        if (!phoneNumber) return;
+
+        const customerName = String(userRow?.name || 'Customer').trim() || 'Customer';
+        const scheduleTime = [bookingRow?.schedule_date, bookingRow?.schedule_time].filter(Boolean).join(', ');
+        const location = String(
+          loc.address || loc.formattedAddress || loc.landmark || loc.label || loc.city || ''
+        ).trim();
+
+        await sendWhatsAppBookingConfirmation({
+          phoneNumber,
+          customerName,
+          scheduleTime,
+          location,
+        });
+      } catch (err: any) {
+        console.warn('[notifyBookingEvent WhatsApp error]:', err?.message || err);
+      }
+    })();
+
+    await Promise.allSettled([sendPushPromise, sendWhatsAppPromise]);
+    return;
+  }
+
+  await sendPushPromise;
 }
 
 /**
