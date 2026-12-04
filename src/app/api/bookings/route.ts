@@ -138,6 +138,12 @@ export async function POST(request: Request) {
         .single();
       
       if (svcData) {
+        if (svcData.is_active === false) {
+          return NextResponse.json(
+            { error: `${svcData.name || "Selected service"} is currently unavailable or upcoming.` },
+            { status: 400 }
+          );
+        }
         fullServices.push({
           id: svcData.id,
           name: svcData.name,
