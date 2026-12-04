@@ -128,6 +128,7 @@ function blankServiceForm() {
     basePrice: 499,
     durationMinutes: "45",
     description: "",
+    status: "active" as "active" | "upcoming" | "not_available",
     prices: Object.fromEntries(BODY_PRICE_FIELDS.map((field) => [field.key, ""])) as Record<string, string>,
   };
 }
@@ -360,6 +361,7 @@ export default function AdminDashboard() {
   const [showServiceModal, setShowServiceModal] = useState(false);
   const [editingService, setEditingService] = useState<any | null>(null);
   const [serviceForm, setServiceForm] = useState(blankServiceForm);
+  const [savingServiceStatusId, setSavingServiceStatusId] = useState<string | null>(null);
 
   const [showProviderModal, setShowProviderModal] = useState(false);
   const [editingProvider, setEditingProvider] = useState<any | null>(null);
@@ -615,6 +617,40 @@ export default function AdminDashboard() {
       }
     } catch (err) {
       showToast("Error deleting service");
+    }
+  };
+
+  const handleUpdateServiceStatus = async (
+    service: any,
+    nextStatus: "active" | "upcoming" | "not_available"
+  ) => {
+    setSavingServiceStatusId(service.id);
+    try {
+      const res = await authFetch("/api/admin/services", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: service.id, status: nextStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update status");
+      setServices((prev) =>
+        prev.map((item) =>
+          item.id === service.id
+            ? { ...item, status: nextStatus, isActive: nextStatus === "active" }
+            : item
+        )
+      );
+      const label =
+        nextStatus === "active"
+          ? "Active"
+          : nextStatus === "upcoming"
+          ? "Upcoming"
+          : "Not Available";
+      showToast(`${service.name} marked as ${label}`);
+    } catch (err: any) {
+      showToast(err?.message || "Failed to update service status");
+    } finally {
+      setSavingServiceStatusId(null);
     }
   };
 
@@ -1512,149 +1548,6 @@ export default function AdminDashboard() {
                       </Flex>
                     </Card.Root>
 
-                    {/* WhatsApp Notifications (Fast2SMS) Settings */}
-                    <Card.Root
-                      bg="#173528"
-                      borderColor="#2C4A3C"
-                      borderWidth="1px"
-                      borderRadius="xl"
-                      p="4"
-                    >
-                      <Box mb="3">
-                        <Text fontSize="14px" fontWeight="700" color="#FFFFFF">
-                          WhatsApp Notifications (Fast2SMS • +917350546567)
-                        </Text>
-                        <Text fontSize="12px" color="#C5D0DC">
-                          Toggle each WhatsApp template ON/OFF and configure its Fast2SMS Message ID. OTP remains always active.
-                        </Text>
-                      </Box>
-                      <Stack gap="2">
-                        {Object.values(whatsappTemplates).map((tpl) => {
-                          const isSaving = savingWhatsappKey === tpl.key;
-                          return (
-                            <Flex
-                              key={tpl.key}
-                              justify="space-between"
-                              align="center"
-                              wrap="wrap"
-                              gap="2"
-                              p="2.5"
-                              bg="#0F241B"
-                              borderRadius="lg"
-                              borderWidth="1px"
-                              borderColor="#234234"
-                            >
-                              <Box>
-                                <HStack gap="2">
-                                  <Text fontSize="13px" fontWeight="700" color="#FFFFFF">
-                                    {tpl.label}
-                                  </Text>
-                                  <ChakraBadge
-                                    colorPalette={tpl.enabled ? "green" : "orange"}
-                                    variant="solid"
-                                    size="sm"
-                                  >
-                                    {tpl.enabled ? "ON" : "OFF"}
-                                  </ChakraBadge>
-                                  <ChakraBadge colorPalette="gray" variant="subtle" size="sm">
-                                    {tpl.templateName} • {tpl.headerType}
-                                  </ChakraBadge>
-                                </HStack>
-                                {tpl.vars && tpl.vars.length > 0 && (
-                                  <Text fontSize="11px" color="#8DA396" mt="0.5">
-                                    Vars: {tpl.vars.join(" | ")}
-                                  </Text>
-                                )}
-                              </Box>
-                              <HStack gap="2">
-                                <Input
-                                  size="xs"
-                                  w="95px"
-                                  bg="#173528"
-                                  borderColor="#2C4A3C"
-                                  color="#FFFFFF"
-                                  placeholder="Message ID"
-                                  value={tpl.messageId}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setWhatsappTemplates((prev) => ({
-                                      ...prev,
-                                      [tpl.key]: { ...prev[tpl.key], messageId: val },
-                                    }));
-                                  }}
-                                />
-                                <Button
-                                  size="xs"
-                                  variant="outline"
-                                  borderColor="#2C4A3C"
-                                  color="#FFFFFF"
-                                  disabled={isSaving}
-                                  onClick={async () => {
-                                    const trimmed = (tpl.messageId || "").trim();
-                                    if (!trimmed) {
-                                      showToast("Template Message ID cannot be empty");
-                                      return;
-                                    }
-                                    setSavingWhatsappKey(tpl.key);
-                                    try {
-                                      const res = await authFetch("/api/admin/settings", {
-                                        method: "PUT",
-                                        body: JSON.stringify({
-                                          whatsappTemplates: { [tpl.key]: { messageId: trimmed } },
-                                        }),
-                                      });
-                                      const data = await res.json();
-                                      if (!res.ok) throw new Error(data.error || "Failed to save");
-                                      if (data.whatsappTemplates) {
-                                        setWhatsappTemplates((prev) => ({ ...prev, ...data.whatsappTemplates }));
-                                      }
-                                      showToast(`${tpl.label} Message ID saved (${trimmed})`);
-                                    } catch (err: any) {
-                                      showToast(err.message || "Failed to save template ID");
-                                    } finally {
-                                      setSavingWhatsappKey(null);
-                                    }
-                                  }}
-                                >
-                                  Save ID
-                                </Button>
-                                <Button
-                                  size="xs"
-                                  bg={tpl.enabled ? "#B91C1C" : "#1A6B3C"}
-                                  color="#FFFFFF"
-                                  disabled={isSaving}
-                                  onClick={async () => {
-                                    setSavingWhatsappKey(tpl.key);
-                                    try {
-                                      const next = !tpl.enabled;
-                                      const res = await authFetch("/api/admin/settings", {
-                                        method: "PUT",
-                                        body: JSON.stringify({
-                                          whatsappTemplates: { [tpl.key]: { enabled: next } },
-                                        }),
-                                      });
-                                      const data = await res.json();
-                                      if (!res.ok) throw new Error(data.error || "Failed to update");
-                                      if (data.whatsappTemplates) {
-                                        setWhatsappTemplates((prev) => ({ ...prev, ...data.whatsappTemplates }));
-                                      }
-                                      showToast(`${tpl.label} WhatsApp turned ${next ? "ON" : "OFF"}`);
-                                    } catch (err: any) {
-                                      showToast(err.message || "Failed to update WhatsApp setting");
-                                    } finally {
-                                      setSavingWhatsappKey(null);
-                                    }
-                                  }}
-                                >
-                                  {isSaving ? "..." : tpl.enabled ? "Turn OFF" : "Turn ON"}
-                                </Button>
-                              </HStack>
-                            </Flex>
-                          );
-                        })}
-                      </Stack>
-                    </Card.Root>
-
                     {/* KPI Cards Grid */}
                     <Grid templateColumns={{ base: "repeat(2, 1fr)", lg: "repeat(5, 1fr)" }} gap="3">
                       {[
@@ -2334,17 +2227,47 @@ export default function AdminDashboard() {
                         </Text>
                       </Flex>
                     ) : (
-                      <Grid templateColumns={{ base: "1fr", sm: "repeat(2, 1fr)", md: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" }} gap="3">
-                        {filteredServices.map((s) => {
-                          const is2W = (s.vehicleType || s.vehicle_type || "").includes("2W") || (s.category || "").includes("2w") || (s.category || "").includes("bike");
+                      (() => {
+                        const isAddon = (item: any) =>
+                          String(item.category || "").toLowerCase() === "add_on";
+                        const planServices = filteredServices.filter((item) => !isAddon(item));
+                        const addonServices = filteredServices.filter((item) => isAddon(item));
+
+                        const renderServiceCard = (s: any) => {
+                          const is2W =
+                            (s.vehicleType || s.vehicle_type || "").includes("2W") ||
+                            (s.category || "").includes("2w") ||
+                            (s.category || "").includes("bike");
+                          const effectiveStatus: "active" | "upcoming" | "not_available" =
+                            s.status === "upcoming" || s.status === "not_available" || s.status === "active"
+                              ? s.status
+                              : s.isActive === false
+                              ? "not_available"
+                              : "active";
+                          const isUpdatingStatus = savingServiceStatusId === s.id;
+
                           return (
-                            <Card.Root key={s.id} bg="#143024" borderColor="rgba(255, 255, 255, 0.12)" borderWidth="1px" borderRadius="xl" p="3">
-                              <Flex justifyContent="space-between" alignItems="flex-start" mb="2">
+                            <Card.Root
+                              key={s.id}
+                              bg="#143024"
+                              borderColor={
+                                effectiveStatus === "active"
+                                  ? "rgba(255, 255, 255, 0.12)"
+                                  : effectiveStatus === "upcoming"
+                                  ? "rgba(251, 191, 36, 0.35)"
+                                  : "rgba(248, 113, 113, 0.35)"
+                              }
+                              borderWidth="1px"
+                              borderRadius="xl"
+                              p="3"
+                              opacity={effectiveStatus === "not_available" ? 0.8 : 1}
+                            >
+                              <Flex justifyContent="space-between" alignItems="flex-start" mb="2" gap="2">
                                 <Box>
                                   <Heading size="xs" color="#FFFFFF" fontWeight="bold" mb="1">
                                     {s.name}
                                   </Heading>
-                                  <HStack gap="1">
+                                  <HStack gap="1" flexWrap="wrap">
                                     <Badge colorScheme={is2W ? "amber" : "blue"} fontSize="9px" fontWeight="bold">
                                       {is2W ? "2W Bike" : "4W Car"}
                                     </Badge>
@@ -2353,6 +2276,23 @@ export default function AdminDashboard() {
                                         {s.bodyType}
                                       </Badge>
                                     )}
+                                    <ChakraBadge
+                                      colorPalette={
+                                        effectiveStatus === "active"
+                                          ? "green"
+                                          : effectiveStatus === "upcoming"
+                                          ? "yellow"
+                                          : "red"
+                                      }
+                                      variant="solid"
+                                      size="xs"
+                                    >
+                                      {effectiveStatus === "active"
+                                        ? "Active"
+                                        : effectiveStatus === "upcoming"
+                                        ? "Upcoming"
+                                        : "Not Available"}
+                                    </ChakraBadge>
                                   </HStack>
                                 </Box>
                                 <Badge colorScheme="gray" fontSize="9px">
@@ -2367,7 +2307,9 @@ export default function AdminDashboard() {
                               <Flex justifyContent="space-between" alignItems="flex-start" my="2" gap="2">
                                 <Text fontSize="11px" fontWeight="bold" color="#34D399">
                                   {s.prices && Object.keys(s.prices).length > 0
-                                    ? BODY_PRICE_FIELDS.filter((field) => s.prices[field.key] != null).map((field) => `${field.label} ₹${s.prices[field.key]}`).join(" · ")
+                                    ? BODY_PRICE_FIELDS.filter((field) => s.prices[field.key] != null)
+                                        .map((field) => `${field.label} ₹${s.prices[field.key]}`)
+                                        .join(" · ")
                                     : `₹${s.basePrice || s.price}`}
                                 </Text>
                                 <Text fontSize="11px" color="#E2E8F0">
@@ -2375,46 +2317,126 @@ export default function AdminDashboard() {
                                 </Text>
                               </Flex>
 
-                              <Flex justifyContent="flex-end" gap="1.5" pt="2" borderTop="1px solid" borderColor="rgba(255, 255, 255, 0.12)">
-                                <Button
-                                  size="xs"
-                                  colorScheme="blue"
-                                  variant="subtle"
-                                  onClick={() => {
-                                    setEditingService(s);
-                                    setServiceForm({
-                                      name: s.name || "",
-                                      category: s.category || "car_wash",
-                                      vehicleType: is2W ? "2W" : "4W",
-                                      bodyType: s.bodyType || "All",
-                                      basePrice: s.basePrice || s.price || 499,
-                                      durationMinutes: String(s.durationMinutes || "45"),
-                                      description: s.description || "",
-                                      prices: Object.fromEntries(
-                                        BODY_PRICE_FIELDS.map((field) => [field.key, s.prices?.[field.key] ?? ""])
-                                      ),
-                                    });
-                                    setShowServiceModal(true);
-                                  }}
-                                >
-                                  <Edit size={12} />
-                                </Button>
-                                <IconButton
-                                  size="xs"
-                                  variant="solid"
-                                  bg="#DC2626"
-                                  color="#FFFFFF"
-                                  _hover={{ bg: "#EF4444" }}
-                                  aria-label="Delete service"
-                                  onClick={() => handleDeleteService(s.id)}
-                                >
-                                  <Trash2 size={14} color="#FFFFFF" />
-                                </IconButton>
+                              <Flex
+                                justifyContent="space-between"
+                                alignItems="center"
+                                gap="1.5"
+                                pt="2"
+                                borderTop="1px solid"
+                                borderColor="rgba(255, 255, 255, 0.12)"
+                                flexWrap="wrap"
+                              >
+                                <HStack gap="1">
+                                  {(
+                                    [
+                                      { id: "active", label: "Active", bg: "#1A6B3C" },
+                                      { id: "upcoming", label: "Upcoming", bg: "#B45309" },
+                                      { id: "not_available", label: "Not Avail", bg: "#B91C1C" },
+                                    ] as const
+                                  ).map((opt) => {
+                                    const activeOpt = effectiveStatus === opt.id;
+                                    return (
+                                      <Button
+                                        key={opt.id}
+                                        size="2xs"
+                                        px="1.5"
+                                        fontSize="10px"
+                                        disabled={isUpdatingStatus}
+                                        bg={activeOpt ? opt.bg : "#1C3328"}
+                                        color={activeOpt ? "#FFFFFF" : "#CBD5E1"}
+                                        border="1px solid"
+                                        borderColor={activeOpt ? opt.bg : "rgba(255,255,255,0.16)"}
+                                        _hover={{ bg: opt.bg, color: "#FFFFFF" }}
+                                        onClick={() => {
+                                          if (!activeOpt) handleUpdateServiceStatus(s, opt.id);
+                                        }}
+                                      >
+                                        {opt.label}
+                                      </Button>
+                                    );
+                                  })}
+                                </HStack>
+
+                                <HStack gap="1.5">
+                                  <Button
+                                    size="xs"
+                                    colorScheme="blue"
+                                    variant="subtle"
+                                    onClick={() => {
+                                      setEditingService(s);
+                                      setServiceForm({
+                                        name: s.name || "",
+                                        category: s.category || "car_wash",
+                                        vehicleType: is2W ? "2W" : "4W",
+                                        bodyType: s.bodyType || "All",
+                                        basePrice: s.basePrice || s.price || 499,
+                                        durationMinutes: String(s.durationMinutes || "45"),
+                                        description: s.description || "",
+                                        status: effectiveStatus,
+                                        prices: Object.fromEntries(
+                                          BODY_PRICE_FIELDS.map((field) => [field.key, s.prices?.[field.key] ?? ""])
+                                        ),
+                                      });
+                                      setShowServiceModal(true);
+                                    }}
+                                  >
+                                    <Edit size={12} />
+                                  </Button>
+                                  <IconButton
+                                    size="xs"
+                                    variant="solid"
+                                    bg="#DC2626"
+                                    color="#FFFFFF"
+                                    _hover={{ bg: "#EF4444" }}
+                                    aria-label="Delete service"
+                                    onClick={() => handleDeleteService(s.id)}
+                                  >
+                                    <Trash2 size={14} color="#FFFFFF" />
+                                  </IconButton>
+                                </HStack>
                               </Flex>
                             </Card.Root>
                           );
-                        })}
-                      </Grid>
+                        };
+
+                        return (
+                          <Stack gap="6">
+                            <Box>
+                              <Flex justifyContent="space-between" alignItems="center" mb="3">
+                                <Heading size="xs" color="#A7F3D0" textTransform="uppercase" letterSpacing="wider">
+                                  Service Plans ({planServices.length})
+                                </Heading>
+                              </Flex>
+                              {planServices.length === 0 ? (
+                                <Text fontSize="xs" color="gray.400">
+                                  No wash plans match your current filters.
+                                </Text>
+                              ) : (
+                                <Grid templateColumns={{ base: "1fr", sm: "repeat(2, 1fr)", md: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" }} gap="3">
+                                  {planServices.map(renderServiceCard)}
+                                </Grid>
+                              )}
+                            </Box>
+
+                            <Box pt="4" borderTop="1px solid" borderColor="rgba(255, 255, 255, 0.12)">
+                              <Flex justifyContent="space-between" alignItems="center" mb="3">
+                                <Heading size="xs" color="#FCD34D" textTransform="uppercase" letterSpacing="wider">
+                                  Add-ons ({addonServices.length})
+                                </Heading>
+                              </Flex>
+                              {addonServices.length === 0 ? (
+                                <Text fontSize="xs" color="gray.400">
+                                  No add-ons match your current filters.
+                                </Text>
+                              ) : (
+                                <Grid templateColumns={{ base: "1fr", sm: "repeat(2, 1fr)", md: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" }} gap="3">
+                                  {addonServices.map(renderServiceCard)}
+                                </Grid>
+                              )}
+                            </Box>
+                          </Stack>
+                        );
+                      })()
                     )}
                   </Stack>
                 )}
@@ -3091,6 +3113,149 @@ export default function AdminDashboard() {
                       </HStack>
                     </Card.Root>
 
+                    {/* WhatsApp Notifications (Fast2SMS) Settings */}
+                    <Card.Root
+                      bg="#173528"
+                      borderColor="#2C4A3C"
+                      borderWidth="1px"
+                      borderRadius="xl"
+                      p="4"
+                    >
+                      <Box mb="3">
+                        <Text fontSize="14px" fontWeight="700" color="#FFFFFF">
+                          WhatsApp Notifications (Fast2SMS • +917350546567)
+                        </Text>
+                        <Text fontSize="12px" color="#C5D0DC">
+                          Toggle each WhatsApp template ON/OFF and configure its Fast2SMS Message ID. OTP remains always active.
+                        </Text>
+                      </Box>
+                      <Stack gap="2">
+                        {Object.values(whatsappTemplates).map((tpl) => {
+                          const isSaving = savingWhatsappKey === tpl.key;
+                          return (
+                            <Flex
+                              key={tpl.key}
+                              justify="space-between"
+                              align="center"
+                              wrap="wrap"
+                              gap="2"
+                              p="2.5"
+                              bg="#0F241B"
+                              borderRadius="lg"
+                              borderWidth="1px"
+                              borderColor="#234234"
+                            >
+                              <Box>
+                                <HStack gap="2">
+                                  <Text fontSize="13px" fontWeight="700" color="#FFFFFF">
+                                    {tpl.label}
+                                  </Text>
+                                  <ChakraBadge
+                                    colorPalette={tpl.enabled ? "green" : "orange"}
+                                    variant="solid"
+                                    size="sm"
+                                  >
+                                    {tpl.enabled ? "ON" : "OFF"}
+                                  </ChakraBadge>
+                                  <ChakraBadge colorPalette="gray" variant="subtle" size="sm">
+                                    {tpl.templateName} • {tpl.headerType}
+                                  </ChakraBadge>
+                                </HStack>
+                                {tpl.vars && tpl.vars.length > 0 && (
+                                  <Text fontSize="11px" color="#8DA396" mt="0.5">
+                                    Vars: {tpl.vars.join(" | ")}
+                                  </Text>
+                                )}
+                              </Box>
+                              <HStack gap="2">
+                                <Input
+                                  size="xs"
+                                  w="95px"
+                                  bg="#173528"
+                                  borderColor="#2C4A3C"
+                                  color="#FFFFFF"
+                                  placeholder="Message ID"
+                                  value={tpl.messageId}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setWhatsappTemplates((prev) => ({
+                                      ...prev,
+                                      [tpl.key]: { ...prev[tpl.key], messageId: val },
+                                    }));
+                                  }}
+                                />
+                                <Button
+                                  size="xs"
+                                  variant="outline"
+                                  borderColor="#2C4A3C"
+                                  color="#FFFFFF"
+                                  disabled={isSaving}
+                                  onClick={async () => {
+                                    const trimmed = (tpl.messageId || "").trim();
+                                    if (!trimmed) {
+                                      showToast("Template Message ID cannot be empty");
+                                      return;
+                                    }
+                                    setSavingWhatsappKey(tpl.key);
+                                    try {
+                                      const res = await authFetch("/api/admin/settings", {
+                                        method: "PUT",
+                                        body: JSON.stringify({
+                                          whatsappTemplates: { [tpl.key]: { messageId: trimmed } },
+                                        }),
+                                      });
+                                      const data = await res.json();
+                                      if (!res.ok) throw new Error(data.error || "Failed to save");
+                                      if (data.whatsappTemplates) {
+                                        setWhatsappTemplates((prev) => ({ ...prev, ...data.whatsappTemplates }));
+                                      }
+                                      showToast(`${tpl.label} Message ID saved (${trimmed})`);
+                                    } catch (err: any) {
+                                      showToast(err.message || "Failed to save template ID");
+                                    } finally {
+                                      setSavingWhatsappKey(null);
+                                    }
+                                  }}
+                                >
+                                  Save ID
+                                </Button>
+                                <Button
+                                  size="xs"
+                                  bg={tpl.enabled ? "#B91C1C" : "#1A6B3C"}
+                                  color="#FFFFFF"
+                                  disabled={isSaving}
+                                  onClick={async () => {
+                                    setSavingWhatsappKey(tpl.key);
+                                    try {
+                                      const next = !tpl.enabled;
+                                      const res = await authFetch("/api/admin/settings", {
+                                        method: "PUT",
+                                        body: JSON.stringify({
+                                          whatsappTemplates: { [tpl.key]: { enabled: next } },
+                                        }),
+                                      });
+                                      const data = await res.json();
+                                      if (!res.ok) throw new Error(data.error || "Failed to update");
+                                      if (data.whatsappTemplates) {
+                                        setWhatsappTemplates((prev) => ({ ...prev, ...data.whatsappTemplates }));
+                                      }
+                                      showToast(`${tpl.label} WhatsApp turned ${next ? "ON" : "OFF"}`);
+                                    } catch (err: any) {
+                                      showToast(err.message || "Failed to update WhatsApp setting");
+                                    } finally {
+                                      setSavingWhatsappKey(null);
+                                    }
+                                  }}
+                                >
+                                  {isSaving ? "..." : tpl.enabled ? "Turn OFF" : "Turn ON"}
+                                </Button>
+                              </HStack>
+                            </Flex>
+                          );
+                        })}
+                      </Stack>
+                    </Card.Root>
+
                     <Heading size="xs" color="gray.300" textTransform="uppercase" letterSpacing="wider">
                       Broadcast Notification History ({broadcastHistory.length})
                     </Heading>
@@ -3384,6 +3549,61 @@ export default function AdminDashboard() {
                   <Input required value={serviceForm.name} onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })} bg="#1C3328" color="#FFFFFF" borderRadius="lg" placeholder="e.g. Foam Washing & Ceramic Coating" />
                 </Box>
                 
+                <Grid templateColumns="repeat(2, 1fr)" gap="3">
+                  <Box>
+                    <Text fontSize="xs" color="gray.300" mb="1" fontWeight="bold">Service Type</Text>
+                    <HStack gap="1">
+                      <ChoiceButton
+                        size="xs"
+                        type="button"
+                        selected={serviceForm.category !== "add_on"}
+                        onClick={() =>
+                          setServiceForm({
+                            ...serviceForm,
+                            category: serviceForm.vehicleType === "2W" ? "2w_wash" : "car_wash",
+                          })
+                        }
+                        flex="1"
+                      >
+                        Actual Plan
+                      </ChoiceButton>
+                      <ChoiceButton
+                        size="xs"
+                        type="button"
+                        selected={serviceForm.category === "add_on"}
+                        onClick={() => setServiceForm({ ...serviceForm, category: "add_on" })}
+                        flex="1"
+                      >
+                        Add-on
+                      </ChoiceButton>
+                    </HStack>
+                  </Box>
+
+                  <Box>
+                    <Text fontSize="xs" color="gray.300" mb="1" fontWeight="bold">Availability Status</Text>
+                    <HStack gap="1">
+                      {(
+                        [
+                          { id: "active", label: "Active" },
+                          { id: "upcoming", label: "Upcoming" },
+                          { id: "not_available", label: "Not Avail" },
+                        ] as const
+                      ).map((opt) => (
+                        <ChoiceButton
+                          key={opt.id}
+                          size="xs"
+                          type="button"
+                          selected={serviceForm.status === opt.id}
+                          onClick={() => setServiceForm({ ...serviceForm, status: opt.id })}
+                          flex="1"
+                        >
+                          {opt.label}
+                        </ChoiceButton>
+                      ))}
+                    </HStack>
+                  </Box>
+                </Grid>
+
                 <Grid templateColumns="repeat(2, 1fr)" gap="3">
                   <Box>
                     <Text fontSize="xs" color="gray.300" mb="1" fontWeight="bold">Vehicle Category</Text>
