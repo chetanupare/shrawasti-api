@@ -12,12 +12,14 @@ if (!supabaseUrl || !supabaseAnonKey) {
 const targetUrl = supabaseUrl || "https://placeholder.supabase.co";
 const targetAnonKey = supabaseAnonKey || "placeholder";
 
-// Client for standard operations (RLS enforced if user token provided)
+const isBrowser = typeof window !== "undefined";
+
+// Client for standard operations (persist session in browser so dashboard survives page refresh)
 export const supabase = createClient(targetUrl, targetAnonKey, {
   auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-    detectSessionInUrl: false,
+    persistSession: isBrowser,
+    autoRefreshToken: isBrowser,
+    detectSessionInUrl: isBrowser,
   },
 });
 
