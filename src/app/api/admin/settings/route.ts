@@ -1,34 +1,28 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { requireAdminResponse } from "@/lib/adminGuard";
-import { FAST2SMS_BOOKING_CONFIG } from "@/lib/fast2sms";
+import {
+  WHATSAPP_TEMPLATE_REGISTRY,
+  getAllAppSettingKeysForWhatsApp,
+  parseWhatsAppTemplateSettingsRows,
+  type WhatsAppTemplateKey,
+} from "@/lib/fast2sms";
 
 const AUTO_ACCEPT_KEY = "auto_accept_enabled";
-const WHATSAPP_BOOKING_ENABLED_KEY = "whatsapp_booking_enabled";
-const WHATSAPP_BOOKING_MESSAGE_ID_KEY = "whatsapp_booking_message_id";
 
 function parseSettingsRows(rows: Array<{ key: string; value: unknown; updated_at?: string | null }>) {
-  const byKey = new Map(rows.map((r) => [r.key, r]));
-  const autoRow = byKey.get(AUTO_ACCEPT_KEY);
-  const waEnabledRow = byKey.get(WHATSAPP_BOOKING_ENABLED_KEY);
-  const waMsgRow = byKey.get(WHATSAPP_BOOKING_MESSAGE_ID_KEY);
-
+  const autoRow = rows.find((r) => r.key === AUTO_ACCEPT_KEY);
   const autoAcceptEnabled =
     autoRow?.value === undefined || autoRow?.value === null ? true : Boolean(autoRow.value);
-  const whatsappBookingEnabled =
-    waEnabledRow?.value === undefined || waEnabledRow?.value === null ? true : Boolean(waEnabledRow.value);
-  const whatsappBookingMessageId =
-    typeof waMsgRow?.value === "string" && waMsgRow.value.trim()
-      ? waMsgRow.value.trim()
-      : FAST2SMS_BOOKING_CONFIG.MESSAGE_ID;
 
-  const updatedAt =
-    autoRow?.updated_at || waEnabledRow?.updated_at || waMsgRow?.updated_at || null;
+  const whatsappTemplates = parseWhatsAppTemplateSettingsRows(rows);
+  const updatedAt = rows.find((r) => r.updated_at)?.updated_at || null;
 
   return {
     autoAcceptEnabled,
-    whatsappBookingEnabled,
-    whatsappBookingMessageId,
+    whatsappBookingEnabled: whatsappTemplates.BOOKING_CONFIRMED.enabled,
+    whatsappBookingMessageId: whatsappTemplates.BOOKING_CONFIRMED.messageId,
+    whatsappTemplates,
     updatedAt,
   };
 }
@@ -41,11 +35,7 @@ export async function GET(request: Request) {
     const { data, error } = await supabaseAdmin
       .from("app_settings")
       .select("key, value, updated_at")
-      .in("key", [
-        AUTO_ACCEPT_KEY,
-        WHATSAPP_BOOKING_ENABLED_KEY,
-        WHATSAPP_BOOKING_MESSAGE_ID_KEY,
-      ]);
+      .in("key", [AUTO_ACCEPT_KEY, ...getAllAppSettingKeysForWhatsApp()]);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
@@ -84,7 +74,7 @@ export async function PUT(request: Request) {
         );
       }
       upserts.push({
-        key: WHATSAPP_BOOKING_ENABLED_KEY,
+        key: WHATSAPP_TEMPLATE_REGISTRY.BOOKING_CONFIRMED.settingEnabledKey,
         value: body.whatsappBookingEnabled,
         updated_at: now,
       });
@@ -99,10 +89,39 @@ export async function PUT(request: Request) {
         );
       }
       upserts.push({
-        key: WHATSAPP_BOOKING_MESSAGE_ID_KEY,
+        key: WHATSAPP_TEMPLATE_REGISTRY.BOOKING_CONFIRMED.settingMessageIdKey,
         value: msgId,
         updated_at: now,
       });
+    }
+
+    if (body?.whatsappTemplates && typeof body.whatsappTemplates === "object") {
+      for (const [rawKey, rawPatch] of Object.entries(body.whatsappTemplates)) {
+        const meta = WHATSAPP_TEMPLATE_REGISTRY[rawKey as WhatsAppTemplateKey];
+        if (!meta || !rawPatch || typeof rawPatch !== "object") continue;
+        const patch = rawPatch as { enabled?: unknown; messageId?: unknown };
+
+        if (patch.enabled !== undefined) {
+          if (typeof patch.enabled !== "boolean") {
+            return NextResponse.json(
+              { error: `${rawKey}.enabled must be a boolean` },
+              { status: 400 }
+            );
+          }
+          upserts.push({ key: meta.settingEnabledKey, value: patch.enabled, updated_at: now });
+        }
+
+        if (patch.messageId !== undefined) {
+          const msgId = String(patch.messageId || "").trim();
+          if (!msgId || !/^[a-zA-Z0-9_-]{1,64}$/.test(msgId)) {
+            return NextResponse.json(
+              { error: `${rawKey}.messageId must be a valid non-empty template ID` },
+              { status: 400 }
+            );
+          }
+          upserts.push({ key: meta.settingMessageIdKey, value: msgId, updated_at: now });
+        }
+      }
     }
 
     if (upserts.length === 0) {
@@ -123,11 +142,7 @@ export async function PUT(request: Request) {
     const { data: refreshed } = await supabaseAdmin
       .from("app_settings")
       .select("key, value, updated_at")
-      .in("key", [
-        AUTO_ACCEPT_KEY,
-        WHATSAPP_BOOKING_ENABLED_KEY,
-        WHATSAPP_BOOKING_MESSAGE_ID_KEY,
-      ]);
+      .in("key", [AUTO_ACCEPT_KEY, ...getAllAppSettingKeysForWhatsApp()]);
 
     return NextResponse.json({
       success: true,

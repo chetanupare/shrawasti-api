@@ -2,7 +2,7 @@ import { Expo } from 'expo-server-sdk';
 import * as webPush from 'web-push';
 import { supabaseAdmin } from './supabase';
 import { getFcmConfigFromEnv, sendSingleFcmMessage } from './fcm';
-import { sendWhatsAppBookingConfirmation } from './fast2sms';
+import { sendWhatsAppTemplateEvent, type WhatsAppTemplateKey } from './fast2sms';
 
 const expo = new Expo();
 const pwaOrigin = (process.env.PWA_ORIGIN || 'https://app.shrawasticare.com').replace(/\/$/, '');
@@ -798,6 +798,132 @@ export async function updateNotificationPreferences(
   return data;
 }
 
+const WHATSAPP_EVENT_MAP: Partial<Record<NotificationEvent, WhatsAppTemplateKey>> = {
+  BOOKING_CONFIRMED: 'BOOKING_CONFIRMED',
+  TECHNICIAN_ASSIGNED: 'TECHNICIAN_ASSIGNED',
+  TECHNICIAN_ARRIVED: 'TECHNICIAN_ARRIVED',
+  SERVICE_COMPLETED: 'SERVICE_COMPLETED',
+  BOOKING_CANCELLED: 'BOOKING_CANCELLED',
+  PAYMENT_RECEIVED: 'PAYMENT_RECEIVED',
+  NEW_JOB_ASSIGNED: 'PROVIDER_NEW_JOB',
+};
+
+async function dispatchBookingEventWhatsApp(
+  userId: string,
+  event: NotificationEvent,
+  bookingId: string,
+  additionalInfo?: any
+) {
+  const templateKey = WHATSAPP_EVENT_MAP[event];
+  if (!templateKey || additionalInfo?.skipWhatsApp) return;
+
+  try {
+    const [{ data: userRow }, { data: bookingRow }] = await Promise.all([
+      supabaseAdmin.from('users').select('name, phone').eq('id', userId).maybeSingle(),
+      supabaseAdmin
+        .from('bookings')
+        .select('schedule_date, schedule_time, location_snapshot, vehicle_snapshot, assigned_provider_id, total')
+        .eq('id', bookingId)
+        .maybeSingle(),
+    ]);
+
+    const loc = (bookingRow?.location_snapshot || {}) as Record<string, any>;
+    const veh = (bookingRow?.vehicle_snapshot || {}) as Record<string, any>;
+    const scheduleTime = [bookingRow?.schedule_date, bookingRow?.schedule_time].filter(Boolean).join(', ');
+    const location = String(
+      loc.address || loc.formattedAddress || loc.landmark || loc.label || loc.city || ''
+    ).trim();
+    const customerName = String(userRow?.name || 'Customer').trim() || 'Customer';
+
+    let phoneNumber = String(userRow?.phone || loc.contactPhone || loc.phone || '').trim();
+    let providerRow: { name?: string | null; phone?: string | null } | null = null;
+
+    if (event === 'NEW_JOB_ASSIGNED') {
+      const { data: prov } = await supabaseAdmin
+        .from('providers')
+        .select('name, phone')
+        .eq('id', userId)
+        .maybeSingle();
+      if (prov?.phone) phoneNumber = String(prov.phone).trim();
+    } else if (
+      (event === 'TECHNICIAN_ASSIGNED' || event === 'TECHNICIAN_ARRIVED') &&
+      bookingRow?.assigned_provider_id
+    ) {
+      const { data: prov } = await supabaseAdmin
+        .from('providers')
+        .select('name, phone')
+        .eq('id', bookingRow.assigned_provider_id)
+        .maybeSingle();
+      providerRow = prov;
+    }
+
+    if (!phoneNumber) return;
+
+    const techName = String(additionalInfo?.techName || providerRow?.name || 'Technician').trim();
+    const techPhone = String(additionalInfo?.techPhone || providerRow?.phone || 'In-App').trim();
+    const vehicle = String(
+      additionalInfo?.vehicle || [veh.make, veh.model].filter(Boolean).join(' ') || 'Vehicle'
+    ).trim();
+    const amount = String(additionalInfo?.amount ?? bookingRow?.total ?? '0').trim();
+
+    let variables: Array<{ value: string | null | undefined; fallback: string; maxLen?: number }> = [];
+    switch (templateKey) {
+      case 'BOOKING_CONFIRMED':
+        variables = [
+          { value: customerName, fallback: 'Customer', maxLen: 60 },
+          { value: scheduleTime, fallback: 'Scheduled slot', maxLen: 80 },
+          { value: location, fallback: 'Your saved address', maxLen: 140 },
+        ];
+        break;
+      case 'TECHNICIAN_ASSIGNED':
+        variables = [
+          { value: customerName, fallback: 'Customer', maxLen: 60 },
+          { value: techName, fallback: 'Technician', maxLen: 60 },
+          { value: scheduleTime, fallback: 'Scheduled slot', maxLen: 80 },
+          { value: techPhone, fallback: 'In-App', maxLen: 30 },
+        ];
+        break;
+      case 'TECHNICIAN_ARRIVED':
+        variables = [
+          { value: customerName, fallback: 'Customer', maxLen: 60 },
+          { value: techName, fallback: 'Technician', maxLen: 60 },
+          { value: location, fallback: 'Your location', maxLen: 140 },
+        ];
+        break;
+      case 'SERVICE_COMPLETED':
+        variables = [{ value: customerName, fallback: 'Customer', maxLen: 60 }];
+        break;
+      case 'BOOKING_CANCELLED':
+        variables = [
+          { value: customerName, fallback: 'Customer', maxLen: 60 },
+          { value: scheduleTime, fallback: 'Scheduled slot', maxLen: 80 },
+        ];
+        break;
+      case 'PAYMENT_RECEIVED':
+        variables = [
+          { value: customerName, fallback: 'Customer', maxLen: 60 },
+          { value: amount, fallback: '0', maxLen: 20 },
+        ];
+        break;
+      case 'PROVIDER_NEW_JOB':
+        variables = [
+          { value: vehicle, fallback: 'Vehicle', maxLen: 80 },
+          { value: scheduleTime, fallback: 'Scheduled slot', maxLen: 80 },
+          { value: location, fallback: 'Customer location', maxLen: 140 },
+        ];
+        break;
+    }
+
+    await sendWhatsAppTemplateEvent({
+      templateKey,
+      phoneNumber,
+      variables,
+    });
+  } catch (err: any) {
+    console.warn(`[notifyBookingEvent WhatsApp ${event} error]:`, err?.message || err);
+  }
+}
+
 /**
  * Pre-defined event templates
  */
@@ -868,19 +994,19 @@ export async function notifyBookingEvent(
       break;
   }
 
-  let alreadyConfirmed = false;
-  if (event === 'BOOKING_CONFIRMED') {
+  let alreadyNotified = false;
+  if (WHATSAPP_EVENT_MAP[event] && !additionalInfo?.skipWhatsApp) {
     try {
-      const { data: existingConfirmed } = await supabaseAdmin
+      const { data: existingEvent } = await supabaseAdmin
         .from('notifications')
         .select('id')
         .eq('user_id', userId)
-        .contains('data', { type: 'BOOKING_CONFIRMED', bookingId })
+        .contains('data', { type: event, bookingId })
         .limit(1)
         .maybeSingle();
-      alreadyConfirmed = Boolean(existingConfirmed?.id);
+      alreadyNotified = Boolean(existingEvent?.id);
     } catch {
-      alreadyConfirmed = false;
+      alreadyNotified = false;
     }
   }
 
@@ -894,40 +1020,11 @@ export async function notifyBookingEvent(
     idempotencyKey: additionalInfo?.idempotencyKey,
   });
 
-  if (event === 'BOOKING_CONFIRMED' && !alreadyConfirmed) {
-    const sendWhatsAppPromise = (async () => {
-      try {
-        const [{ data: userRow }, { data: bookingRow }] = await Promise.all([
-          supabaseAdmin.from('users').select('name, phone').eq('id', userId).maybeSingle(),
-          supabaseAdmin
-            .from('bookings')
-            .select('schedule_date, schedule_time, location_snapshot')
-            .eq('id', bookingId)
-            .maybeSingle(),
-        ]);
-
-        const loc = (bookingRow?.location_snapshot || {}) as Record<string, any>;
-        const phoneNumber = String(userRow?.phone || loc.contactPhone || loc.phone || '').trim();
-        if (!phoneNumber) return;
-
-        const customerName = String(userRow?.name || 'Customer').trim() || 'Customer';
-        const scheduleTime = [bookingRow?.schedule_date, bookingRow?.schedule_time].filter(Boolean).join(', ');
-        const location = String(
-          loc.address || loc.formattedAddress || loc.landmark || loc.label || loc.city || ''
-        ).trim();
-
-        await sendWhatsAppBookingConfirmation({
-          phoneNumber,
-          customerName,
-          scheduleTime,
-          location,
-        });
-      } catch (err: any) {
-        console.warn('[notifyBookingEvent WhatsApp error]:', err?.message || err);
-      }
-    })();
-
-    await Promise.allSettled([sendPushPromise, sendWhatsAppPromise]);
+  if (WHATSAPP_EVENT_MAP[event] && !additionalInfo?.skipWhatsApp && !alreadyNotified) {
+    await Promise.allSettled([
+      sendPushPromise,
+      dispatchBookingEventWhatsApp(userId, event, bookingId, additionalInfo),
+    ]);
     return;
   }
 
@@ -976,7 +1073,14 @@ export async function notifyProviderIds(
   }
 
   await Promise.allSettled(
-    Array.from(targetIds).map((id) => notifyBookingEvent(id, event, bookingId, additionalInfo))
+    Array.from(targetIds).map((id, index) =>
+      notifyBookingEvent(
+        id,
+        event,
+        bookingId,
+        index === 0 ? additionalInfo : { ...additionalInfo, skipWhatsApp: true }
+      )
+    )
   );
 }
 
