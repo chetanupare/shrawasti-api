@@ -161,8 +161,26 @@ export async function sendExpoPushNotification({
     const chunks = expo.chunkPushNotifications(messages);
     for (const chunk of chunks) {
       try {
-        await expo.sendPushNotificationsAsync(chunk);
-        sent += chunk.length;
+        const tickets = await expo.sendPushNotificationsAsync(chunk);
+        for (let index = 0; index < chunk.length; index += 1) {
+          const ticket: any = tickets?.[index];
+          if (ticket?.status === 'error') {
+            failed += 1;
+            lastError = String(ticket?.details?.error || ticket?.message || 'Expo ticket error');
+            if (ticket?.details?.error === 'DeviceNotRegistered') {
+              // Dead device: stop sending to it, but keep the user's other devices.
+              const dead = String((chunk[index] as any).to);
+              await supabaseAdmin
+                .from('device_tokens')
+                .update({ is_active: false, updated_at: new Date().toISOString() })
+                .eq('token', dead);
+            } else {
+              transientFailed += 1;
+            }
+          } else {
+            sent += 1;
+          }
+        }
       } catch (err: any) {
         failed += chunk.length;
         transientFailed += chunk.length;
