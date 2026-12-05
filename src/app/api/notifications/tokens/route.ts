@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Expo } from "expo-server-sdk";
 import { supabaseAdmin } from "@/lib/supabase";
 import { requireAuthenticatedUser } from "@/lib/auth";
+import { sanitizeAlertChannelId } from "@/lib/fcm";
 
 const SUPPORTED_TOKEN_TYPES = new Set(["expo", "fcm", "apns"]);
 
@@ -13,7 +14,8 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { userId, token, platform, tokenType } = body;
+    const { userId, token, platform, tokenType, alertChannelId } = body;
+    const safeAlertChannelId = sanitizeAlertChannelId(alertChannelId);
 
     if (!token || typeof token !== "string") {
       return NextResponse.json({ error: "token is required" }, { status: 400 });
@@ -54,6 +56,9 @@ export async function POST(request: Request) {
           token_type: resolvedTokenType,
           is_active: true,
           updated_at: new Date().toISOString(),
+          // Only touch the column when the provider app reported a valid channel,
+          // so older app builds never overwrite or clear it.
+          ...(safeAlertChannelId ? { alert_channel_id: safeAlertChannelId } : {}),
         },
         { onConflict: "user_id, token" }
       )

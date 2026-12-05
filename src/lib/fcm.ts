@@ -263,15 +263,39 @@ export function classifyFcmError(
   };
 }
 
+export const LEGACY_URGENT_CHANNEL_ID = 'shrawasti_urgent_jobs_v2';
+export const URGENT_CHANNEL_PREFIX = 'shrawasti_urgent_jobs_v3_';
+const URGENT_SOUND_IDS = new Set(['urgent_alert', 'ring_spiderman', 'ring_sad_violin', 'ring_dun_dun_dun']);
+
+/**
+ * Validates a provider-reported alert channel id. Returns null for anything that is not a
+ * per-sound urgent channel created by the provider app, so devices fall back to the legacy channel.
+ */
+export function sanitizeAlertChannelId(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const id = raw.trim();
+  if (!id.startsWith(URGENT_CHANNEL_PREFIX)) return null;
+  if (!/^[a-z0-9_]{1,100}$/.test(id)) return null;
+  return id;
+}
+
+function soundForChannel(channelId: string | null): string {
+  if (!channelId) return 'urgent_alert';
+  const soundId = channelId.slice(URGENT_CHANNEL_PREFIX.length);
+  return URGENT_SOUND_IDS.has(soundId) ? soundId : 'urgent_alert';
+}
+
 export function buildFcmV1Message(params: {
   token: string;
   title: string;
   body: string;
   data: Record<string, any>;
+  alertChannelId?: string | null;
 }) {
   const eventType = String(params.data?.type || '').toUpperCase();
   const isUrgent =
     eventType === 'NEW_JOB_AVAILABLE' || eventType === 'NEW_JOB_ASSIGNED';
+  const reportedChannel = isUrgent ? sanitizeAlertChannelId(params.alertChannelId) : null;
 
   const stringData: Record<string, string> = {};
   for (const [k, v] of Object.entries(params.data || {})) {
@@ -292,8 +316,8 @@ export function buildFcmV1Message(params: {
       android: {
         priority: isUrgent ? 'HIGH' : 'NORMAL',
         notification: {
-          channel_id: isUrgent ? 'shrawasti_urgent_jobs_v2' : 'shrawasti_general',
-          sound: isUrgent ? 'urgent_alert' : 'default',
+          channel_id: isUrgent ? reportedChannel || LEGACY_URGENT_CHANNEL_ID : 'shrawasti_general',
+          sound: isUrgent ? soundForChannel(reportedChannel) : 'default',
           click_action: 'FLUTTER_NOTIFICATION_CLICK',
         },
       },
@@ -308,6 +332,7 @@ export async function sendSingleFcmMessage(params: {
   title: string;
   body: string;
   data: Record<string, any>;
+  alertChannelId?: string | null;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 }): Promise<{ ok: true } | { ok: false; classification: FcmErrorClassification }> {
@@ -359,6 +384,7 @@ export async function sendSingleFcmMessage(params: {
             title: params.title,
             body: params.body,
             data: params.data,
+            alertChannelId: params.alertChannelId,
           })
         ),
       },

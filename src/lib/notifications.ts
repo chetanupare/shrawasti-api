@@ -211,7 +211,7 @@ export async function sendFcmPushNotification(
   try {
     const { data: tokens, error } = await supabaseAdmin
       .from('device_tokens')
-      .select('token')
+      .select('token, alert_channel_id')
       .eq('user_id', userId)
       .eq('is_active', true)
       .eq('token_type', 'fcm');
@@ -226,10 +226,11 @@ export async function sendFcmPushNotification(
     let transientFailed = 0;
     let lastError = '';
 
-    for (const { token } of tokens) {
+    for (const { token, alert_channel_id } of tokens as Array<{ token: string; alert_channel_id?: string | null }>) {
       const outcome = await sendSingleFcmMessage({
         config: fcmConfig,
         token,
+        alertChannelId: alert_channel_id,
         title,
         body,
         data: fields,

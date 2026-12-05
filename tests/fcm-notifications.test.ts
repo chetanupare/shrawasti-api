@@ -63,11 +63,28 @@ describe('Phase 2: Native FCM & Token Contract Tests', () => {
     });
 
     assert.equal(msg.message.android.priority, 'HIGH');
-    assert.equal(msg.message.android.notification.channel_id, 'shrawasti_urgent_jobs');
+    assert.equal(msg.message.android.notification.channel_id, 'shrawasti_urgent_jobs_v2');
     assert.equal(msg.message.android.notification.sound, 'urgent_alert');
     assert.equal(msg.message.android.notification.click_action, 'FLUTTER_NOTIFICATION_CLICK');
     assert.equal(msg.message.data.amount, '499');
     assert.equal(msg.message.data.bookingId, 'bk-99');
+  });
+
+  it('5b. uses the provider-reported per-sound channel, falling back to v2 for unknown/invalid ids', () => {
+    const base = { token: 'fcm_tok_1', title: 'Job', body: 'b', data: { type: 'NEW_JOB_AVAILABLE' } };
+    const spidey = buildFcmV1Message({ ...base, alertChannelId: 'shrawasti_urgent_jobs_v3_ring_spiderman' });
+    assert.equal(spidey.message.android.notification.channel_id, 'shrawasti_urgent_jobs_v3_ring_spiderman');
+    assert.equal(spidey.message.android.notification.sound, 'ring_spiderman');
+    const custom = buildFcmV1Message({ ...base, alertChannelId: 'shrawasti_urgent_jobs_v3_custom_3' });
+    assert.equal(custom.message.android.notification.channel_id, 'shrawasti_urgent_jobs_v3_custom_3');
+    assert.equal(custom.message.android.notification.sound, 'urgent_alert');
+    for (const bad of [undefined, null, '', 'evil', 'shrawasti_general', 'shrawasti_urgent_jobs_v3_Bad Id']) {
+      const m = buildFcmV1Message({ ...base, alertChannelId: bad as any });
+      assert.equal(m.message.android.notification.channel_id, 'shrawasti_urgent_jobs_v2');
+      assert.equal(m.message.android.notification.sound, 'urgent_alert');
+    }
+    const general = buildFcmV1Message({ ...base, data: { type: 'PAYMENT_RECEIVED' }, alertChannelId: 'shrawasti_urgent_jobs_v3_ring_spiderman' });
+    assert.equal(general.message.android.notification.channel_id, 'shrawasti_general');
   });
 
   it('6. classifies UNREGISTERED -> deactivate, generic 404 -> keep active, generic NOT_FOUND -> keep active', () => {
