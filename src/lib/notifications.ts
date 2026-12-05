@@ -330,7 +330,8 @@ async function shouldSendPushForUser(userId: string, type: NotificationType, eve
   if (eventName && MANDATORY_TRANSACTIONAL_EVENTS.has(eventName.toUpperCase())) {
     return true;
   }
-  if (type === 'announcement') return prefs.marketing_enabled === true;
+  // Announcements are admin broadcasts. Deliver unless the user explicitly switched Offers off.
+  if (type === 'announcement') return prefs.marketing_enabled !== false;
   if (type === 'general') return prefs.general_enabled !== false;
   if (type === 'order') return prefs.order_enabled !== false;
   if (type === 'payment') return prefs.payment_enabled !== false;
@@ -567,8 +568,9 @@ export async function sendToMultipleUsers(
       attempted: total.attempted + (item?.attempted || 0),
       sent: total.sent + (item?.sent || 0),
       failed: total.failed + (item?.failed || 0),
+      suppressed: total.suppressed + ((item as any)?.suppressedByPreferences ? 1 : 0),
     }),
-    { attempted: 0, sent: 0, failed: 0 }
+    { attempted: 0, sent: 0, failed: 0, suppressed: 0 }
   );
 }
 
@@ -754,7 +756,7 @@ export async function getNotificationPreferences(userId: string) {
       push_enabled: true,
       general_enabled: true,
       security_enabled: true,
-      marketing_enabled: false,
+      marketing_enabled: true,
       order_enabled: true,
       payment_enabled: true,
     };
@@ -777,11 +779,21 @@ export async function updateNotificationPreferences(
     payment_enabled: boolean;
   }>
 ) {
+  // A brand-new row must not silently opt the user out of announcements
+  // (the column default is false), so seed marketing_enabled=true on first write.
+  const { data: existing } = await supabaseAdmin
+    .from('notification_preferences')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  const seed = existing ? {} : { marketing_enabled: true };
+
   const { data, error } = await supabaseAdmin
     .from('notification_preferences')
     .upsert(
       {
         user_id: userId,
+        ...seed,
         ...preferences,
         updated_at: new Date().toISOString(),
       },

@@ -20,6 +20,14 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: subError.message, deviceTokens: [], history: [] }, { status: 500 });
     }
 
+    // Mobile app tokens (Expo / FCM) are push targets too.
+    const { data: appTokens } = await supabaseAdmin
+      .from("device_tokens")
+      .select("id, user_id, platform, token_type, created_at")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .limit(200);
+
     const { data: notes } = await supabaseAdmin
       .from("notifications")
       .select("id, title, message, created_at")
@@ -46,12 +54,20 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({
-      deviceTokens: (subscriptions || []).map((row) => ({
-        id: row.id,
-        userId: row.user_id,
-        platform: row.platform || "web",
-        createdAt: row.created_at,
-      })),
+      deviceTokens: [
+        ...(subscriptions || []).map((row) => ({
+          id: row.id,
+          userId: row.user_id,
+          platform: row.platform || "web",
+          createdAt: row.created_at,
+        })),
+        ...(appTokens || []).map((row: any) => ({
+          id: row.id,
+          userId: row.user_id,
+          platform: row.platform || row.token_type || "app",
+          createdAt: row.created_at,
+        })),
+      ],
       history: [...historyMap.values()],
     });
   } catch (err: any) {
@@ -81,13 +97,29 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const userIds = [...new Set((subscriptions || []).map((row) => row.user_id).filter(Boolean))];
+    // Mobile app users (Expo / FCM tokens) are registered in device_tokens, not push_subscriptions.
+    const { data: appTokens, error: tokenError } = await supabaseAdmin
+      .from("device_tokens")
+      .select("user_id")
+      .eq("is_active", true);
+
+    if (tokenError) {
+      return NextResponse.json({ error: tokenError.message }, { status: 500 });
+    }
+
+    const userIds = [
+      ...new Set(
+        [...(subscriptions || []), ...(appTokens || [])]
+          .map((row: any) => row.user_id)
+          .filter(Boolean)
+      ),
+    ];
     if (userIds.length === 0) {
       return NextResponse.json({
         success: true,
         recipientsCount: 0,
-        webPush: { attempted: 0, sent: 0, failed: 0 },
-        error: "No browser is subscribed yet. Open the app, allow notifications, then send again.",
+        webPush: { attempted: 0, sent: 0, failed: 0, suppressed: 0 },
+        error: "No device is subscribed yet. Open the app, allow notifications, then send again.",
       });
     }
 

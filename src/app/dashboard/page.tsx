@@ -892,7 +892,8 @@ export default function AdminDashboard() {
       if (res.ok) {
         const data = await res.json();
         const web = data.webPush || {};
-        showToast(`Web push reached ${web.sent || 0} of ${web.attempted || 0} browsers. ${data.error || ""}`.trim());
+        const note = web.suppressed ? ` ${web.suppressed} user(s) have notifications turned off.` : "";
+        showToast(`Push reached ${web.sent || 0} of ${web.attempted || 0} devices.${note} ${data.error || ""}`.trim());
         setShowBroadcastModal(false);
         setBroadcastForm({ title: "", message: "", targetAudience: "all" });
         fetchAllData(true);
