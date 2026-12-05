@@ -292,7 +292,7 @@ export function buildFcmV1Message(params: {
       android: {
         priority: isUrgent ? 'HIGH' : 'NORMAL',
         notification: {
-          channel_id: isUrgent ? 'shrawasti_urgent_jobs' : 'shrawasti_general',
+          channel_id: isUrgent ? 'shrawasti_urgent_jobs_v2' : 'shrawasti_general',
           sound: isUrgent ? 'urgent_alert' : 'default',
           click_action: 'FLUTTER_NOTIFICATION_CLICK',
         },

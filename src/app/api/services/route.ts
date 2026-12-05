@@ -43,11 +43,17 @@ export async function GET(request: Request) {
     const services = visibleRows.map((s: any) => {
       const isActive = s.is_active ?? true;
       const status = isActive ? "active" : "upcoming";
+      const catLower = String(s.category || "").toLowerCase();
+      const vehicleType =
+        s.vehicle_type ||
+        (catLower.includes("2w") || catLower.includes("bike") ? "2W" : "4W");
       return {
         id: s.id,
         name: s.name,
         description: s.description,
         category: s.category,
+        vehicleType,
+        bodyType: s.body_type || "All",
         basePrice: Number(s.base_price) || 0,
         popular: s.popular,
         prices: priceMap[s.id] || {},
@@ -58,7 +64,10 @@ export async function GET(request: Request) {
       };
     });
 
-    return NextResponse.json({ services });
+    return NextResponse.json(
+      { services },
+      { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120" } }
+    );
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

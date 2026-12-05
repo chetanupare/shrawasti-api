@@ -3,6 +3,7 @@ export type SlideService = {
   name: string;
   description?: string | null;
   category?: string | null;
+  vehicleType?: string | null;
   prices?: Record<string, number> | null;
 };
 
@@ -38,13 +39,18 @@ function cheapest(services: SlideService[], keys: string[]) {
 }
 
 export function bannerSlides(services: SlideService[]) {
-  const cars = services.filter((service) => {
-    const text = `${service.category || ""} ${service.name}`.toLowerCase();
-    if (/bike|2w|premium wash|vacuum/.test(text)) return false;
-    return /wash|4w|car/.test(text);
-  });
-  const bikes = services.filter((service) => /bike|premium wash/i.test(`${service.name} ${service.description || ""}`));
+  const nonAddOns = services.filter((s) => String(s.category || "").toLowerCase() !== "add_on");
+  const isBikeService = (service: SlideService) => {
+    const vType = String(service.vehicleType || "").toUpperCase().trim();
+    if (vType === "2W") return true;
+    if (vType === "4W") return false;
+    const text = `${service.category || ""} ${service.name} ${service.description || ""}`.toLowerCase();
+    return /bike|2w|scooter|premium wash/.test(text);
+  };
+
+  const bikes = nonAddOns.filter(isBikeService);
   const vacuums = services.filter((service) => /vacuum/i.test(service.name));
+  const cars = nonAddOns.filter((service) => !isBikeService(service) && !/vacuum/i.test(service.name));
 
   return [
     { id: "cars", ...cheapest(cars, CAR_BODIES) },
